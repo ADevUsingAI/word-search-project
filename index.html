@@ -67,6 +67,21 @@
     .top-actions { display: flex; align-items: center; gap: 8px; }
     .top-link { padding: 8px 4px; border: 0; color: var(--muted); background: transparent; font-size: 13px; cursor: pointer; }
     .search-area { padding: 72px 0 30px; text-align: center; }
+    .brand, .hero-title { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    .brand.developer-tap-pulse, .hero-title.developer-tap-pulse { animation: developerTapPulse .22s ease-out; }
+    @keyframes developerTapPulse {
+      0% { transform: scale(1); color: var(--text); }
+      45% { transform: scale(.94); color: var(--accent); }
+      100% { transform: scale(1); color: var(--text); }
+    }
+    .overlay:not([hidden]) .dialog { animation: developerDialogIn .22s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes developerDialogIn {
+      from { opacity: 0; transform: translateY(10px) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .brand.developer-tap-pulse, .hero-title.developer-tap-pulse, .overlay:not([hidden]) .dialog { animation: none; }
+    }
     .hero-title { margin: 0 0 9px; color: var(--text); font-size: clamp(30px, 5vw, 40px); line-height: 1.2; font-weight: 500; letter-spacing: -.045em; }
     .hero-caption { margin: 0 0 28px; color: var(--muted); font-size: 13px; line-height: 1.7; }
     .search-panel { width: min(100%, 660px); margin: 0 auto; }
@@ -359,7 +374,7 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="./index.html" aria-label="単語検索 ホーム">単語検索</a>
+      <a class="brand" id="brandTitle" href="./index.html" aria-label="単語検索（15回タップで開発者認証）">単語検索</a>
     </header>
 
     <main id="searchScreen">
@@ -520,7 +535,7 @@
       var adminMap = null;
       var adminFileIndex = 0;
       var relatedIndex = null;
-      var titleTapCount = 0;
+      var titleTapCount = 0;\n      var titleTapTimer = null;
       var historyItems = [];
       var currentMode = 'all';
       var currentQuery = '';
@@ -1637,10 +1652,25 @@
         }
       }
 
-      $('heroTitle').addEventListener('click',function(){
+      function handleDeveloperEntryTap(element, event){
+        if(event) event.preventDefault();
+        element.classList.remove('developer-tap-pulse');
+        // 同じクラスを連続で付け直して、iOS Safariでも毎回アニメーションを再生する。
+        void element.offsetWidth;
+        element.classList.add('developer-tap-pulse');
         titleTapCount++;
-        if(titleTapCount>=15){titleTapCount=0;$('developerPasswordInput').value='';showOverlay('developerPasswordOverlay');window.setTimeout(function(){$('developerPasswordInput').focus();},80);}
-      });
+        if(titleTapTimer) window.clearTimeout(titleTapTimer);
+        titleTapTimer=window.setTimeout(function(){titleTapCount=0;},2500);
+        if(titleTapCount>=15){
+          titleTapCount=0;
+          if(titleTapTimer) window.clearTimeout(titleTapTimer);
+          $('developerPasswordInput').value='';
+          showOverlay('developerPasswordOverlay');
+          window.setTimeout(function(){$('developerPasswordInput').focus();},220);
+        }
+      }
+      $('heroTitle').addEventListener('click',function(event){handleDeveloperEntryTap(this,event);});
+      $('brandTitle').addEventListener('click',function(event){handleDeveloperEntryTap(this,event);});
       $('developerLoginButton').addEventListener('click',submitDeveloperPassword);
       $('developerPasswordInput').addEventListener('keydown',function(event){if(event.key==='Enter'){event.preventDefault();submitDeveloperPassword();}});
       $('developerBackButton').addEventListener('click',closeDeveloperScreen);
