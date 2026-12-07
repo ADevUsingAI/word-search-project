@@ -104,7 +104,7 @@ jobs:
                   new_word = norm(after[word_index])
                   if not new_word or not after[meaning_index].strip():
                       raise SystemExit('英単語と意味は必須です。')
-                  if any(i != target and len(row) > word_index and norm(row[word_index]) == new_word for i, row in enumerate(data)):
+                  if new_word != word and any(i != target and len(row) > word_index and norm(row[word_index]) == new_word for i, row in enumerate(data)):
                       raise SystemExit('変更後の英単語が別の行と重複しています。')
                   data[target] = after
           else:
