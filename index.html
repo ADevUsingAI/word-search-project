@@ -1606,7 +1606,7 @@
       }
       function registerServiceWorker() {
         if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-          navigator.serviceWorker.register('./sw.js').then(function () { /* 登録成功 */ }).catch(function () { /* 未対応環境では通常のWebアプリとして動作 */ });
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (registration) { if (registration && typeof registration.update === 'function') registration.update().catch(function () {}); }).catch(function () { /* 未対応環境では通常のWebアプリとして動作 */ });
         }
       }
       function handleHistoryClick(target) {
