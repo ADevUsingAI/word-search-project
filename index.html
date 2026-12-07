@@ -572,6 +572,7 @@
           <button class="developer-search-clear" id="adminSearchClear" type="button" aria-label="検索をクリア" hidden>×</button>
         </div>
         <p class="developer-search-hint">英単語・意味・品詞・ページ番号で検索できます。検索結果から編集する単語を選んでください。</p>
+        <p class="developer-search-hint">追加・編集・削除は端末に保存した後、GitHubの画面が開きます。「Submit new issue」を押すと公開CSVへ自動反映されます（GitHubログインが必要です）。
         <div class="developer-stats" id="adminStats">CSVを読み込み中...</div>
       </section>
       <section class="developer-panel developer-add-panel">
@@ -1281,7 +1282,22 @@
         list.innerHTML=html;
         $('adminStats').textContent=activeCsvFiles[adminFileIndex].name+' · '+total+'件ヒット / 全'+adminRows.length+'件';
       }
-      function saveAdminCsvFile(){
+      function submitAdminChangeToGitHub(change,fileName){
+        if(!change||!fileName)return false;
+        var payload={version:1,file:fileName,change:change};
+        var body='<!-- WORD_FINDER_CSV_SYNC -->\\n'+JSON.stringify(payload,null,2);
+        var title='[Word Finder CSV] '+fileName+' '+change.type;
+        var url='https://github.com/ADevUsingAI/word-search-project/issues/new?'+
+          'title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);
+        var opened=window.open(url,'_blank');
+        if(!opened){
+          showToast('端末保存は完了しました。GitHub同期用の画面を開けませんでした。ポップアップを許可して再度保存してください。');
+          return false;
+        }
+        showToast('端末保存完了。開いたGitHub画面で「Submit new issue」を押すと公開CSVへ反映されます。');
+        return true;
+      }
+      function saveAdminCsvFile(change){
         var index=adminFileIndex,file=activeCsvFiles[index];if(!file)return false;
         var nextFiles=activeCsvFiles.map(function(item){return {name:item.name,text:item.text};});
         nextFiles[index].text=serializeCsvRows([adminHeader].concat(adminRows));
@@ -1291,8 +1307,10 @@
         storageSet(KEYS.adminOverride,'1');
         activeCsvFiles=nextFiles;
         setDatabaseFromFiles(activeCsvFiles,'開発者編集（この端末）',false);
-        $('adminStats').textContent=file.name+' · '+adminRows.length+'行（保存済み）';
-        renderAdminRecords();return true;
+        $('adminStats').textContent=file.name+' · '+adminRows.length+'行（端末保存済み）';
+        renderAdminRecords();
+        if(change){change.file=file.name;submitAdminChangeToGitHub(change,file.name);}
+        return true;
       }
       function saveAdminRecord(index,card){
         var row=adminRows[index];if(!row||!card)return;
@@ -1305,7 +1323,7 @@
         if(!adminField(row,'word').trim()||!adminField(row,'meaning').trim()){adminRows[index]=previous;renderAdminRecords();showToast('英単語と意味は必ず入力してください。');return;}
         var previousEditingIndex=adminEditingIndex;
         adminEditingIndex=-1;
-        if(saveAdminCsvFile())showToast('変更をこの端末へ保存しました。');
+        if(saveAdminCsvFile({type:'update',before:previous,after:row.slice()}))showToast('変更を保存しました。GitHub画面で送信すると公開CSVにも反映されます。');
         else{adminRows[index]=previous;adminEditingIndex=previousEditingIndex;renderAdminRecords();}
       }
       function updateAdminAddPreview(){
@@ -1336,7 +1354,7 @@
         if(adminMap.isBold<0&&$('adminNewBold').checked)adminSetField(row,'word','★'+word);
         if(adminMap.id>=0)adminSetField(row,'id','dev-'+Date.now());
         adminRows.push(row);
-        if(saveAdminCsvFile()){
+        if(saveAdminCsvFile({type:'add',row:row.slice()})){
           clearAdminAddForm();
           $('adminSearchInput').value=word;adminEditingIndex=-1;renderAdminRecords();
           showToast('「'+word+'」を追加して保存しました。検索結果にも表示しています。');
@@ -1348,7 +1366,7 @@
         var word=cleanWord(adminField(adminRows[index],'word'));
         if(!window.confirm('「'+word+'」を削除しますか？'))return;
         var removed=adminRows.splice(index,1)[0];
-        if(saveAdminCsvFile())showToast('単語を削除し、自動保存しました。');
+        if(saveAdminCsvFile({type:'delete',before:removed.slice()}))showToast('削除を保存しました。GitHub画面で送信すると公開CSVにも反映されます。');
         else{adminRows.splice(index,0,removed);renderAdminRecords();}
       }
       function downloadAdminCsv(){
