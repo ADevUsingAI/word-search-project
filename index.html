@@ -430,7 +430,49 @@
       .developer-record-grid { grid-template-columns:minmax(0,1fr) 95px; }
     }
 
-  </style>
+  
+    /* Meaning-first detail layout */
+    .meaning-section { margin-top: 22px; }
+    .meaning-section > .section-heading { margin-bottom: 13px; }
+    .meaning-section > .section-heading h2 { font-size: clamp(22px, 4.8vw, 27px); font-weight: 800; letter-spacing: -.035em; }
+    .meaning-section > .section-heading .section-kicker { font-size: 11px; letter-spacing: .16em; }
+    .meaning-section .meaning-list { gap: 11px; }
+    .meaning-section .meaning-item {
+      gap: 13px; padding: clamp(19px, 4.5vw, 25px);
+      border: 1px solid var(--line); border-radius: 16px;
+      background: var(--surface); box-shadow: 0 5px 18px rgba(26,39,61,.045);
+    }
+    .meaning-section .meaning-marker {
+      flex-basis: 38px; min-height: 38px; border-radius: 11px;
+      font-size: 15px; font-weight: 800;
+    }
+    .meaning-section .meaning-text {
+      padding-top: 0; font-size: clamp(20px, 5vw, 24px);
+      line-height: 1.8; font-weight: 650; letter-spacing: -.025em;
+    }
+    .meaning-section .definition-group + .definition-group { margin-top: 8px; }
+    .meaning-section .definition-group-heading { margin: 3px 0 8px; color: var(--accent); font-size: 13px; font-weight: 750; }
+    .meaning-section .meaning-page-note { flex: 0 0 auto; align-self: center; color: var(--muted); font-size: 11px; font-weight: 600; }
+    .page-panel {
+      margin-top: 24px; padding: 16px 18px 18px;
+      border-color: var(--line); border-radius: 14px;
+      background: var(--surface); box-shadow: none;
+    }
+    .page-panel .page-panel-heading h2 { font-size: 16px; font-weight: 650; }
+    .page-panel .section-kicker { font-size: 9px; }
+    .page-panel .page-list { margin-top: 12px; gap: 7px; }
+    .page-panel .page-pill { min-width: 42px; min-height: 34px; padding: 6px 11px; border-color: var(--line); border-radius: 8px; color: var(--muted); background: var(--page); font-size: 13px; }
+    @media (max-width: 600px) {
+      .detail-page { padding-top: 8px; }
+      .word-hero { padding: 22px 20px 24px; border-radius: 17px; }
+      .detail-page h1 { font-size: clamp(36px, 9vw, 48px); }
+      .meaning-section { margin-top: 20px; }
+      .meaning-section .meaning-item { padding: 18px 16px; border-radius: 14px; }
+      .meaning-section .meaning-text { font-size: clamp(20px, 5.4vw, 23px); line-height: 1.75; }
+      .page-panel { margin-top: 20px; padding: 15px 16px 16px; }
+    }
+
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -492,16 +534,16 @@
         <div class="word-pronunciation hidden" id="detailPronunciation" lang="en"></div>
         <div class="detail-row" id="detailChips"></div>
       </header>
+      <section class="detail-section meaning-section" aria-labelledby="detailMeaningHeading">
+        <div class="section-heading"><div><span class="section-kicker">MEANING</span><h2 id="detailMeaningHeading">意味</h2></div><span class="section-count" id="detailMeaningsCount"></span></div>
+        <div id="detailMeanings" class="meaning-list"></div>
+      </section>
       <section class="page-panel hidden" id="detailPageSection" aria-labelledby="detailPageHeading">
         <div class="page-panel-heading">
           <div><span class="section-kicker">REFERENCE</span><h2 id="detailPageHeading">掲載ページ</h2></div>
           <span class="page-total" id="detailPagesCount"></span>
         </div>
         <div class="page-list" id="detailPages"></div>
-      </section>
-      <section class="detail-section meaning-section" aria-labelledby="detailMeaningHeading">
-        <div class="section-heading"><div><span class="section-kicker">MEANING</span><h2 id="detailMeaningHeading">意味</h2></div><span class="section-count" id="detailMeaningsCount"></span></div>
-        <div id="detailMeanings" class="meaning-list"></div>
       </section>
       <section class="detail-section related-section" aria-labelledby="detailRelatedHeading">
         <div class="section-heading"><div><span class="section-kicker">RELATED WORDS</span><h2 id="detailRelatedHeading">関連単語</h2></div><span class="section-count" id="detailRelatedCount"></span></div>
