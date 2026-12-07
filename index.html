@@ -1355,7 +1355,7 @@
         if(!storageSet(KEYS.csv,cached)){showToast('端末の保存容量が不足しているため保存できませんでした。');return false;}
         activeCsvFiles=nextFiles;
         setDatabaseFromFiles(activeCsvFiles,'開発者編集（この端末）',false);
-        $('adminStats').textContent=file.name+' · '+adminRows.length+'行（端末保存済み）';
+        $('adminStats').textContent=file.name+' · '+adminRows.length+'行（保存処理中）';
         renderAdminRecords();
         if(change){change.file=file.name;submitAdminChangeToGitHub(change,file.name);}
         return true;
@@ -1371,7 +1371,7 @@
         if(!adminField(row,'word').trim()||!adminField(row,'meaning').trim()){adminRows[index]=previous;renderAdminRecords();showToast('英単語と意味は必ず入力してください。');return;}
         var previousEditingIndex=adminEditingIndex;
         adminEditingIndex=-1;
-        if(saveAdminCsvFile({type:'update',before:previous,after:row.slice()}))showToast('変更を保存しました。GitHub画面で送信すると公開CSVにも反映されます。');
+        if(saveAdminCsvFile({type:'update',before:previous,after:row.slice()}))showToast('変更を保存しました。自動同期の結果を上のステータスで確認してください。');
         else{adminRows[index]=previous;adminEditingIndex=previousEditingIndex;renderAdminRecords();}
       }
       function updateAdminAddPreview(){
@@ -1415,7 +1415,7 @@
         var word=cleanWord(adminField(adminRows[index],'word'));
         if(!window.confirm('「'+word+'」を削除しますか？'))return;
         var removed=adminRows.splice(index,1)[0];
-        if(saveAdminCsvFile({type:'delete',before:removed.slice()}))showToast('削除を保存しました。GitHub画面で送信すると公開CSVにも反映されます。');
+        if(saveAdminCsvFile({type:'delete',before:removed.slice()}))showToast('削除を保存しました。自動同期の結果を上のステータスで確認してください。');
         else{adminRows.splice(index,0,removed);renderAdminRecords();}
       }
       function downloadAdminCsv(){
