@@ -1157,6 +1157,19 @@
         loadDefaultCsv();
         showToast('公開CSVを読み込み直しています。');
       }
+      function closeDeveloperScreen(){
+        // 開発者画面は検索画面から開くため、戻るときは検索画面へ戻す。
+        $('developerScreen').classList.add('hidden');
+        $('detailScreen').classList.add('hidden');
+        $('historyScreen').classList.add('hidden');
+        $('searchScreen').classList.remove('hidden');
+        currentScreen = 'search';
+        currentGroupKey = '';
+        renderResults();
+        saveAppState();
+        window.scrollTo(0, 0);
+      }
+
       function openDeveloperScreen(){
         if(!activeCsvFiles.length){showToast('CSVの読み込みが終わってから開いてください。');return;}
         $('developerPasswordOverlay').hidden=true;$('searchScreen').classList.add('hidden');$('historyScreen').classList.add('hidden');
