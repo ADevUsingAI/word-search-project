@@ -1285,7 +1285,7 @@
       function submitAdminChangeToGitHub(change,fileName){
         if(!change||!fileName)return false;
         var payload={version:1,file:fileName,change:change};
-        var body='<!-- WORD_FINDER_CSV_SYNC -->\\n'+JSON.stringify(payload,null,2);
+        var body='<!-- WORD_FINDER_CSV_SYNC -->\n'+JSON.stringify(payload,null,2);
         var title='[Word Finder CSV] '+fileName+' '+change.type;
         var url='https://github.com/ADevUsingAI/word-search-project/issues/new?'+
           'title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);
