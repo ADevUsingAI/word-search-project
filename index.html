@@ -346,7 +346,20 @@
     .developer-check { display:flex; align-items:center; gap:8px; margin:8px 0; color:var(--muted); font-size:12px; }
     .developer-check input { accent-color:var(--accent); }
     .developer-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:12px; }
-    .developer-records { display:grid; gap:10px; margin-top:14px; }
+    .developer-records { display:grid; gap:8px; margin-top:14px; }
+    .developer-record { padding:12px 13px; border:1px solid var(--line); border-radius:13px; background:var(--surface); }
+    .developer-record.is-editing { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
+    .developer-record-summary { display:flex; align-items:center; gap:12px; min-width:0; }
+    .developer-record-copy { min-width:0; flex:1; }
+    .developer-record-word { font-size:16px; font-weight:750; overflow-wrap:anywhere; }
+    .developer-record-meaning { margin-top:3px; color:var(--muted); font-size:13px; line-height:1.55; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+    .developer-record-tags { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+    .developer-tag { padding:3px 7px; border-radius:7px; color:var(--muted); background:var(--line-soft); font-size:10px; }
+    .developer-tag.important { color:var(--accent); background:var(--accent-soft); }
+    .developer-edit-toggle { flex:0 0 auto; min-width:64px; min-height:38px; padding:0 12px; border:1px solid var(--accent); border-radius:10px; color:var(--accent); background:var(--surface); font-size:13px; font-weight:700; cursor:pointer; }
+    .developer-record-editor { margin-top:13px; padding-top:13px; border-top:1px solid var(--line-soft); }
+    .developer-record-head { display:none; }
+
     .developer-record { padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
     .developer-record-head { display:flex; justify-content:space-between; gap:10px; margin-bottom:10px; color:var(--muted); font-size:11px; }
     .developer-record-grid { display:grid; grid-template-columns:minmax(0,1fr) 130px; gap:9px; }
@@ -534,6 +547,7 @@
       var adminHeader = [];
       var adminMap = null;
       var adminFileIndex = 0;
+      var adminEditingIndex = -1;
       var relatedIndex = null;
       var titleTapCount = 0;
       var titleTapTimer = null;
@@ -1096,20 +1110,29 @@
         if(!adminMap||adminMap.word<0||adminMap.meaning<0){list.innerHTML='<div class="related-empty">このCSVの列構成を認識できません。</div>';return;}
         var query=normalise($('adminSearchInput').value),html='',shown=0;
         adminRows.forEach(function(row,index){
-          var word=cleanWord(adminField(row,'word')),meaning=adminField(row,'meaning');
-          if(query&&normalise(word+' '+meaning+' '+adminField(row,'pos')).indexOf(query)<0)return;
+          var word=cleanWord(adminField(row,'word')),meaning=adminField(row,'meaning'),posText=adminField(row,'pos'),pageText=adminField(row,'page');
+          if(query&&normalise(word+' '+meaning+' '+posText+' '+pageText).indexOf(query)<0)return;
           shown++;
-          var pos=adminMap.pos>=0?'<label class="developer-field">品詞<input data-admin-field="pos" value="'+escapeHtml(adminField(row,'pos'))+'"></label>':'';
+          var isEditing=adminEditingIndex===index;
           var bold=adminMap.isBold>=0?parseBoolean(adminField(row,'isBold')):/^\s*★/.test(adminField(row,'word'));
-          html+='<article class="developer-record" data-admin-card="'+index+'"><div class="developer-record-head"><span>データ #'+(index+1)+'</span><span>'+escapeHtml(adminField(row,'id'))+'</span></div>'+
-            '<div class="developer-record-grid"><label class="developer-field">英単語<input data-admin-field="word" value="'+escapeHtml(word)+'" maxlength="160"></label>'+
-            '<label class="developer-field">掲載ページ<input data-admin-field="page" value="'+escapeHtml(adminField(row,'page'))+'" maxlength="100"></label>'+
-            '<label class="developer-field meaning-field">日本語の意味<textarea data-admin-field="meaning" maxlength="3000">'+escapeHtml(meaning)+'</textarea></label>'+pos+
-            '<label class="developer-check"><input data-admin-field="isBold" type="checkbox"'+(bold?' checked':'')+'>重要語</label></div>'+
-            '<div class="developer-record-buttons"><button type="button" class="save" data-admin-action="save" data-admin-index="'+index+'">変更を保存</button><button type="button" class="delete" data-admin-action="delete" data-admin-index="'+index+'">削除</button></div></article>';
+          var tags=(posText?'<span class="developer-tag">'+escapeHtml(posText)+'</span>':'')+(pageText?'<span class="developer-tag">ページ '+escapeHtml(pageText)+'</span>':'')+(bold?'<span class="developer-tag important">重要語</span>':'');
+          var editor='';
+          if(isEditing){
+            var pos=adminMap.pos>=0?'<label class="developer-field">品詞<input data-admin-field="pos" value="'+escapeHtml(posText)+'" maxlength="100"></label>':'';
+            editor='<div class="developer-record-editor"><div class="developer-record-grid">'+
+              '<label class="developer-field">英単語<input data-admin-field="word" value="'+escapeHtml(word)+'" maxlength="160" autocomplete="off"></label>'+
+              '<label class="developer-field">掲載ページ<input data-admin-field="page" value="'+escapeHtml(pageText)+'" maxlength="100"></label>'+
+              '<label class="developer-field meaning-field">日本語の意味<textarea data-admin-field="meaning" maxlength="3000">'+escapeHtml(meaning)+'</textarea></label>'+pos+
+              '<label class="developer-check"><input data-admin-field="isBold" type="checkbox"'+(bold?' checked':'')+'>重要語として太字表示</label></div>'+
+              '<div class="developer-record-buttons"><button type="button" class="save" data-admin-action="save" data-admin-index="'+index+'">保存する</button><button type="button" data-admin-action="cancel" data-admin-index="'+index+'">キャンセル</button><button type="button" class="delete" data-admin-action="delete" data-admin-index="'+index+'">削除</button></div></div>';
+          }
+          html+='<article class="developer-record'+(isEditing?' is-editing':'')+'" data-admin-card="'+index+'">'+
+            '<div class="developer-record-summary"><div class="developer-record-copy"><div class="developer-record-word">'+escapeHtml(word||'（単語なし）')+'</div>'+
+            '<div class="developer-record-meaning">'+escapeHtml(meaning)+'</div><div class="developer-record-tags">'+tags+'</div></div>'+
+            '<button type="button" class="developer-edit-toggle" data-admin-action="edit" data-admin-index="'+index+'" aria-expanded="'+(isEditing?'true':'false')+'">'+(isEditing?'閉じる':'編集')+'</button></div>'+editor+'</article>';
         });
-        list.innerHTML=html||'<div class="related-empty">一致する単語がありません。</div>';
-        $('adminStats').textContent=activeCsvFiles[adminFileIndex].name+' · '+adminRows.length+'行（表示 '+shown+'件）';
+        list.innerHTML=html||'<div class="related-empty">'+(query?'一致する単語がありません。':'登録されている単語がありません。')+'</div>';
+        $('adminStats').textContent=activeCsvFiles[adminFileIndex].name+' · 全'+adminRows.length+'件 / 表示 '+shown+'件';
       }
       function saveAdminCsvFile(){
         var index=adminFileIndex,file=activeCsvFiles[index];if(!file)return false;
@@ -1683,9 +1706,11 @@
       $('adminRecords').addEventListener('click',function(event){
         var target=event.target;while(target&&target!==$('adminRecords')&&!target.getAttribute('data-admin-action'))target=target.parentNode;
         if(!target||target===$('adminRecords'))return;
-        var index=parseInt(target.getAttribute('data-admin-index'),10);
-        if(target.getAttribute('data-admin-action')==='delete')deleteAdminRecord(index);
-        else if(target.getAttribute('data-admin-action')==='save'){var card=target.parentNode&&target.parentNode.parentNode;saveAdminRecord(index,card);}
+        var index=parseInt(target.getAttribute('data-admin-index'),10),action=target.getAttribute('data-admin-action');
+        if(action==='edit'){adminEditingIndex=adminEditingIndex===index?-1:index;renderAdminRecords();}
+        else if(action==='cancel'){adminEditingIndex=-1;renderAdminRecords();}
+        else if(action==='delete')deleteAdminRecord(index);
+        else if(action==='save'){var card=target.closest('[data-admin-card]');saveAdminRecord(index,card);}
       });
 
       $('searchInput').addEventListener('input', handleSearchInput);
