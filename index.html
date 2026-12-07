@@ -447,6 +447,7 @@
           <select id="adminFileSelect" class="developer-control" aria-label="編集するCSV"></select>
           <button class="tool-button primary" id="adminDownloadButton" type="button">このCSVをダウンロード</button>
         </div>
+        <div class="developer-actions"><button class="tool-button" id="adminResetButton" type="button">端末編集を破棄して公開CSVへ戻す</button></div>
         <input class="developer-control developer-search" id="adminSearchInput" type="search" placeholder="単語・意味から編集対象を検索">
         <div class="developer-stats" id="adminStats">CSVを読み込み中...</div>
       </section>
@@ -1090,24 +1091,29 @@
         $('adminStats').textContent=activeCsvFiles[adminFileIndex].name+' · '+adminRows.length+'行（表示 '+shown+'件）';
       }
       function saveAdminCsvFile(){
-        var file=activeCsvFiles[adminFileIndex];if(!file)return false;
-        file.text=serializeCsvRows([adminHeader].concat(adminRows));
-        var cached=JSON.stringify({type:'wordfinder-csv-set-v1',files:activeCsvFiles});
+        var index=adminFileIndex,file=activeCsvFiles[index];if(!file)return false;
+        var nextFiles=activeCsvFiles.map(function(item){return {name:item.name,text:item.text};});
+        nextFiles[index].text=serializeCsvRows([adminHeader].concat(adminRows));
+        var cached=JSON.stringify({type:'wordfinder-csv-set-v1',files:nextFiles});
         if(cached.length>MAX_LOCAL_CSV_CHARS){showToast('保存データが大きすぎます。CSVをダウンロードして保管してください。');return false;}
         if(!storageSet(KEYS.csv,cached)){showToast('端末の保存容量が不足しているため保存できませんでした。');return false;}
         storageSet(KEYS.adminOverride,'1');
+        activeCsvFiles=nextFiles;
         setDatabaseFromFiles(activeCsvFiles,'開発者編集（この端末）',false);
-        $('adminStats').textContent=file.name+' · '+adminRows.length+'行（保存済み）';renderAdminRecords();return true;
+        $('adminStats').textContent=file.name+' · '+adminRows.length+'行（保存済み）';
+        renderAdminRecords();return true;
       }
       function saveAdminRecord(index,card){
         var row=adminRows[index];if(!row||!card)return;
+        var previous=row.slice();
         Array.prototype.forEach.call(card.querySelectorAll('[data-admin-field]'),function(field){
           var name=field.getAttribute('data-admin-field'),value=name==='isBold'?(field.checked?'1':'0'):field.value;
           if(name==='word'){value=String(value||'').trim();var check=card.querySelector('[data-admin-field="isBold"]');if(adminMap.isBold<0&&check&&check.checked)value='★'+value;}
           adminSetField(row,name,value);
         });
-        if(!adminField(row,'word').trim()||!adminField(row,'meaning').trim()){showToast('英単語と意味は必ず入力してください。');return;}
+        if(!adminField(row,'word').trim()||!adminField(row,'meaning').trim()){adminRows[index]=previous;renderAdminRecords();showToast('英単語と意味は必ず入力してください。');return;}
         if(saveAdminCsvFile())showToast('変更をこの端末へ保存しました。');
+        else{adminRows[index]=previous;renderAdminRecords();}
       }
       function addAdminRecord(){
         var word=$('adminNewWord').value.trim(),meaning=$('adminNewMeaning').value.trim();
@@ -1125,8 +1131,11 @@
       }
       function deleteAdminRecord(index){
         if(index<0||index>=adminRows.length)return;
-        var word=cleanWord(adminField(adminRows[index],'word'));if(!window.confirm('「'+word+'」を削除しますか？'))return;
-        var removed=adminRows.splice(index,1)[0];if(saveAdminCsvFile())showToast('単語を削除し、自動保存しました。');else adminRows.splice(index,0,removed);
+        var word=cleanWord(adminField(adminRows[index],'word'));
+        if(!window.confirm('「'+word+'」を削除しますか？'))return;
+        var removed=adminRows.splice(index,1)[0];
+        if(saveAdminCsvFile())showToast('単語を削除し、自動保存しました。');
+        else{adminRows.splice(index,0,removed);renderAdminRecords();}
       }
       function downloadAdminCsv(){
         var file=activeCsvFiles[adminFileIndex];if(!file){showToast('CSVがありません。');return;}
@@ -1134,10 +1143,14 @@
         var url=URL.createObjectURL(blob),anchor=document.createElement('a');anchor.href=url;anchor.download=file.name;
         document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(function(){URL.revokeObjectURL(url);},1000);
       }
-      function closeDeveloperScreen(){
-        $('developerScreen').classList.add('hidden');$('developerPasswordOverlay').hidden=true;
-        $('searchScreen').classList.remove('hidden');$('historyScreen').classList.add('hidden');$('detailScreen').classList.add('hidden');
-        currentScreen='search';renderResults();
+      function resetAdminOverrides(){
+        if(!window.confirm('この端末で編集した内容を破棄し、公開中のCSVに戻しますか？'))return;
+        storageRemove(KEYS.adminOverride);
+        storageRemove(KEYS.csv);
+        activeCsvFiles=[];records=[];groups=[];relatedIndex=null;
+        closeDeveloperScreen();
+        loadDefaultCsv();
+        showToast('公開CSVを読み込み直しています。');
       }
       function openDeveloperScreen(){
         if(!activeCsvFiles.length){showToast('CSVの読み込みが終わってから開いてください。');return;}
@@ -1617,6 +1630,7 @@
       $('adminSearchInput').addEventListener('input',renderAdminRecords);
       $('adminAddButton').addEventListener('click',addAdminRecord);
       $('adminDownloadButton').addEventListener('click',downloadAdminCsv);
+      $('adminResetButton').addEventListener('click',resetAdminOverrides);
       $('adminRecords').addEventListener('click',function(event){
         var target=event.target;while(target&&target!==$('adminRecords')&&!target.getAttribute('data-admin-action'))target=target.parentNode;
         if(!target||target===$('adminRecords'))return;
