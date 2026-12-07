@@ -111,14 +111,14 @@ jobs:
               raise SystemExit('不明な変更操作です。')
 
           with open(path, 'w', encoding='utf-8', newline='') as stream:
-              writer = csv.writer(stream, lineterminator='\\n')
+              writer = csv.writer(stream, lineterminator='\n')
               writer.writerow(header)
               writer.writerows(data)
 
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
-              output.write('file=' + filename + '\\n')
-              output.write('action=' + action + '\\n')
-              output.write('count=' + str(len(data)) + '\\n')
+              output.write('file=' + filename + '\n')
+              output.write('action=' + action + '\n')
+              output.write('count=' + str(len(data)) + '\n')
 
           print(filename + ' を更新しました。データ行数: ' + str(len(data)))
 
@@ -142,7 +142,14 @@ jobs:
           CSV_FILE: ${{ steps.apply.outputs.file }}
           ROW_COUNT: ${{ steps.apply.outputs.count }}
         run: |
-          gh issue comment "$ISSUE_NUMBER" --body "公開CSVへの反映が完了しました。\n\n- ファイル: `$CSV_FILE`\n- データ行数: $ROW_COUNT\n- GitHub Pagesは数分以内に更新されます。"
+          gh issue comment "$ISSUE_NUMBER" --body "$(cat <<EOF
+          公開CSVへの反映が完了しました。
+          
+          - ファイル: $CSV_FILE
+          - データ行数: $ROW_COUNT
+          - GitHub Pagesは数分以内に更新されます。
+          EOF
+          )"
           gh issue close "$ISSUE_NUMBER" --reason completed
 
       - name: Report failure
