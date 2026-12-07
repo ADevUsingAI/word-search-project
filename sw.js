@@ -1,6 +1,6 @@
 'use strict';
 
-var CACHE_NAME = 'word-finder-shell-v7';
+var CACHE_NAME = 'word-finder-shell-v8';
 var APP_FILES = [
   './',
   './index.html',
