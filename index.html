@@ -560,6 +560,21 @@
         <button class="back-button" id="developerBackButton" type="button" aria-label="閉じる">‹</button>
         <div><h1>Developer Console</h1><p>辞書CSVエディター</p></div>
       </header>
+      <section class="developer-panel" id="cloudSyncPanel">
+        <div class="section-heading"><div><span class="section-kicker">CLOUD SYNC</span><h2>公開CSVとの自動同期</h2></div></div>
+        <p class="developer-note">初回のみCloudflare WorkerのURLと同期キーを設定します。設定後は「保存」だけでGitHub上のCSVが更新され、ほかの端末にも反映されます。</p>
+        <label class="developer-field full">Worker URL
+          <input id="csvWorkerUrl" type="url" inputmode="url" placeholder="https://word-csv-sync.あなたの名前.workers.dev" autocomplete="url">
+        </label>
+        <label class="developer-field full">同期キー
+          <input id="csvWorkerKey" type="password" placeholder="CloudflareのADMIN_KEY" autocomplete="off">
+        </label>
+        <div class="developer-actions">
+          <button class="tool-button" id="csvWorkerClearButton" type="button">設定を消去</button>
+          <button class="tool-button primary" id="csvWorkerSaveButton" type="button">同期設定を保存</button>
+        </div>
+        <p class="developer-search-hint" id="csvWorkerStatus" aria-live="polite">未設定の場合、公開CSVへの自動保存はできません。</p>
+      </section>
       <section class="developer-panel">
         <div class="developer-toolbar">
           <select id="adminFileSelect" class="developer-control" aria-label="編集するCSV"></select>
@@ -572,7 +587,7 @@
           <button class="developer-search-clear" id="adminSearchClear" type="button" aria-label="検索をクリア" hidden>×</button>
         </div>
         <p class="developer-search-hint">英単語・意味・品詞・ページ番号で検索できます。検索結果から編集する単語を選んでください。</p>
-        <p class="developer-search-hint">追加・編集・削除は端末に保存した後、GitHubの画面が開きます。「Submit new issue」を押すと公開CSVへ自動反映されます（GitHubログインが必要です）。</p>
+        <p class="developer-search-hint">追加・編集・削除は「保存」だけで公開CSVへ自動反映されます。同期設定が未完了の場合は端末内にのみ保存されます。</p>
         <div class="developer-stats" id="adminStats">CSVを読み込み中...</div>
       </section>
       <section class="developer-panel developer-add-panel">
@@ -617,7 +632,7 @@
       </section>
       <section class="developer-panel">
         <div class="section-heading"><div><span class="section-kicker">SEARCH RESULTS</span><h2>検索結果から編集</h2></div></div>
-        <p class="developer-note">上の検索欄に単語を入力すると候補が表示されます。編集する単語を選び、変更後に保存してください。端末保存後、GitHubで送信すると公開CSVも更新されます。</p>
+        <p class="developer-note">上の検索欄に単語を入力すると候補が表示されます。編集する単語を選び、変更後に保存してください。</p>
         <div id="adminRecords" class="developer-records"></div>
       </section>
     </div>
@@ -1282,20 +1297,54 @@
         list.innerHTML=html;
         $('adminStats').textContent=activeCsvFiles[adminFileIndex].name+' · '+total+'件ヒット / 全'+adminRows.length+'件';
       }
-      function submitAdminChangeToGitHub(change,fileName){
-        if(!change||!fileName)return false;
-        var payload={version:1,file:fileName,change:change};
-        var body='<!-- WORD_FINDER_CSV_SYNC -->\n'+JSON.stringify(payload,null,2);
-        var title='[Word Finder CSV] '+fileName+' '+change.type;
-        var url='https://github.com/ADevUsingAI/word-search-project/issues/new?'+
-          'title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);
-        var opened=window.open(url,'_blank');
-        if(!opened){
-          showToast('端末保存は完了しました。GitHub同期用の画面を開けませんでした。ポップアップを許可して再度保存してください。');
+      function getCsvWorkerUrl(){return String(storageGet('wordFinder_worker_url_v1')||'').trim().replace(/\/$/,'');}
+      function getCsvWorkerKey(){try{return String(window.sessionStorage.getItem('wordFinder_worker_key_v1')||'');}catch(e){return '';}}
+      function updateCsvWorkerStatus(message){var el=$('csvWorkerStatus');if(el)el.textContent=message;}
+      function saveCsvWorkerSettings(){
+        var url=String($('csvWorkerUrl').value||'').trim().replace(/\/$/,'');
+        var key=String($('csvWorkerKey').value||'').trim();
+        if(!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(url)){showToast('https://〜.workers.dev のURLを入力してください。');return;}
+        if(!key){showToast('同期キーを入力してください。');return;}
+        storageSet('wordFinder_worker_url_v1',url);
+        try{window.sessionStorage.setItem('wordFinder_worker_key_v1',key);}catch(e){}
+        updateCsvWorkerStatus('同期設定を保存しました。この端末・このブラウザーで自動同期できます。');
+        showToast('同期設定を保存しました。');
+      }
+      function clearCsvWorkerSettings(){
+        storageRemove('wordFinder_worker_url_v1');
+        try{window.sessionStorage.removeItem('wordFinder_worker_key_v1');}catch(e){}
+        $('csvWorkerUrl').value='';$('csvWorkerKey').value='';
+        updateCsvWorkerStatus('同期設定を消去しました。');
+        showToast('同期設定を消去しました。');
+      }
+      async function submitAdminChangeToGitHub(change,fileName){
+        var endpoint=getCsvWorkerUrl(),key=getCsvWorkerKey();
+        if(!endpoint||!key){
+          updateCsvWorkerStatus('同期未設定：変更はこの端末に保存されています。Worker URLと同期キーを設定してください。');
+          showToast('端末保存のみ完了。公開CSVへ反映するには自動同期の初回設定が必要です。');
           return false;
         }
-        showToast('端末保存完了。開いたGitHub画面で「Submit new issue」を押すと公開CSVへ反映されます。');
-        return true;
+        try{
+          updateCsvWorkerStatus('GitHubの公開CSVへ保存しています…');
+          var response=await fetch(endpoint+'/sync',{
+            method:'POST',
+            headers:{'Content-Type':'application/json','X-Admin-Key':key},
+            body:JSON.stringify({version:1,file:fileName,change:change})
+          });
+          var result={};
+          try{result=await response.json();}catch(e){}
+          if(!response.ok||!result.ok)throw new Error(result.error||('HTTP '+response.status));
+          updateCsvWorkerStatus('公開CSVへの反映完了：'+fileName+'（'+(result.commit||'GitHub更新済み')+'）');
+          showToast('公開CSVを更新しました。他の端末にも反映されます。');
+          storageRemove(KEYS.csv);
+          storageRemove(KEYS.adminOverride);
+          return true;
+        }catch(error){
+          console.error('CSV cloud sync failed:',error);
+          updateCsvWorkerStatus('自動同期に失敗：'+(error.message||'通信エラー')+'。端末内の変更は残っています。');
+          showToast('端末保存は完了しましたが、公開CSVへの同期に失敗しました。設定と通信を確認してください。');
+          return false;
+        }
       }
       function saveAdminCsvFile(change){
         var index=adminFileIndex,file=activeCsvFiles[index];if(!file)return false;
@@ -1886,6 +1935,10 @@
       $('developerLoginButton').addEventListener('click',submitDeveloperPassword);
       $('developerPasswordInput').addEventListener('keydown',function(event){if(event.key==='Enter'){event.preventDefault();submitDeveloperPassword();}});
       $('developerBackButton').addEventListener('click',closeDeveloperScreen);
+      $('csvWorkerUrl').value=getCsvWorkerUrl();
+      $('csvWorkerSaveButton').addEventListener('click',saveCsvWorkerSettings);
+      $('csvWorkerClearButton').addEventListener('click',clearCsvWorkerSettings);
+      if(getCsvWorkerUrl())updateCsvWorkerStatus('Worker URLを保存済みです。同期キーはこのブラウザーのセッション内に保持されます。');
       $('adminFileSelect').addEventListener('change',function(){adminEditingIndex=-1;loadAdminFile(this.value);});
       $('adminSearchInput').addEventListener('input',function(){adminEditingIndex=-1;renderAdminRecords();});
       $('adminSearchClear').addEventListener('click',function(){$('adminSearchInput').value='';adminEditingIndex=-1;renderAdminRecords();$('adminSearchInput').focus();});
