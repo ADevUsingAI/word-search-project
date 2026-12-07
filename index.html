@@ -1156,8 +1156,10 @@
           adminSetField(row,name,value);
         });
         if(!adminField(row,'word').trim()||!adminField(row,'meaning').trim()){adminRows[index]=previous;renderAdminRecords();showToast('英単語と意味は必ず入力してください。');return;}
+        var previousEditingIndex=adminEditingIndex;
+        adminEditingIndex=-1;
         if(saveAdminCsvFile())showToast('変更をこの端末へ保存しました。');
-        else{adminRows[index]=previous;renderAdminRecords();}
+        else{adminRows[index]=previous;adminEditingIndex=previousEditingIndex;renderAdminRecords();}
       }
       function addAdminRecord(){
         var word=$('adminNewWord').value.trim(),meaning=$('adminNewMeaning').value.trim();
@@ -1710,7 +1712,7 @@
         if(action==='edit'){adminEditingIndex=adminEditingIndex===index?-1:index;renderAdminRecords();}
         else if(action==='cancel'){adminEditingIndex=-1;renderAdminRecords();}
         else if(action==='delete')deleteAdminRecord(index);
-        else if(action==='save'){var card=target.closest('[data-admin-card]');saveAdminRecord(index,card);}
+        else if(action==='save'){var card=target;while(card&&card!==$('adminRecords')&&!card.getAttribute('data-admin-card'))card=card.parentNode;if(card&&card!==$('adminRecords'))saveAdminRecord(index,card);}
       });
 
       $('searchInput').addEventListener('input', handleSearchInput);
