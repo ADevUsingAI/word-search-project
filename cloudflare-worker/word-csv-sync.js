@@ -42,8 +42,9 @@ export default {
   const url=new URL(request.url);if(url.pathname!=='/sync'||request.method!=='POST')return json({ok:false,error:'Not found'},404,origin);
   if(!env.GITHUB_TOKEN||!env.ADMIN_KEY)return json({ok:false,error:'Workerの秘密情報が未設定です。'},500,origin);
   const supplied=request.headers.get('X-Admin-Key')||'';if(supplied.length!==env.ADMIN_KEY.length||supplied!==env.ADMIN_KEY)return json({ok:false,error:'同期キーが正しくありません。'},401,origin);
-  const len=Number(request.headers.get('Content-Length')||0);if(len>MAX_BODY_BYTES)return json({ok:false,error:'送信データが大きすぎます。'},413,origin);
-  let payload;try{payload=await request.json();}catch{return json({ok:false,error:'送信データを読み取れません。'},400,origin);}
+  let rawBody;try{rawBody=await request.text();}catch{return json({ok:false,error:'送信データを読み取れません。'},400,origin);}
+  if(new TextEncoder().encode(rawBody).byteLength>MAX_BODY_BYTES)return json({ok:false,error:'送信データが大きすぎます。'},413,origin);
+  let payload;try{payload=JSON.parse(rawBody);}catch{return json({ok:false,error:'送信データを読み取れません。'},400,origin);}
   if(!payload||payload.version!==1||!ALLOWED_FILES.has(payload.file))return json({ok:false,error:'更新対象またはデータ形式が不正です。'},400,origin);
   try{
    const path='/repos/'+OWNER+'/'+REPO+'/contents/'+payload.file;
