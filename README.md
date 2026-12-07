@@ -46,16 +46,45 @@ ID,英単語,発音記号,品詞,日本語の意味,ページ
 - ページ欄は `123` または `"1, 2"` のように記載できます。
 - 品詞は `名`、`動`、`形`、`副` などの略記でも読み込めます。
 
-## 開発者ページから公開CSVを更新する
+## 開発者ページから公開CSVを自動更新する
 
-開発者ページで単語を追加・編集・削除すると、変更内容はまず利用中の端末に保存されます。その後、GitHubの新規Issue画面が開きます。GitHubにログインしたリポジトリ所有者（`ADevUsingAI`）が **Submit new issue** を押すと、GitHub Actionsが変更内容を検証し、対象の `1.csv` / `2.csv` / `3.csv` のみを更新して `main` にコミットします。GitHub Pagesはそのコミットをもとに公開データを更新します。
+開発者ページの追加・編集・削除を、GitHubのIssue画面を開かずに公開CSVへ反映するには、Cloudflare Workerを初回設定します。通常の保存操作は開発者ページの「保存」だけになります。
 
-- GitHub Actionsの標準機能を使うため、追加の有料サービスやAPIキーは不要です。
-- 公開ページにGitHubアクセストークンを置きません。
-- Issue作成者はリポジトリ所有者の `ADevUsingAI` に限定しています。
-- 同じ単語の追加、対象行を一意に特定できない古い編集、列数が合わないデータは拒否します。
-- 同期に失敗した場合、CSVはコミットされず、Issueに失敗コメントが残ります。
-- GitHubの画面でIssueを送信する操作だけは必要です。これは公開サイトから認証情報なしでGitHubの書き込みAPIを呼び出せないためです。
+### 1. Cloudflare Workerを作成
+
+1. Cloudflareにログインし、Workers & Pagesを開きます。
+2. **Create application → Create Worker** を選び、Worker名を `word-csv-sync` にして作成します。
+3. 作成したWorkerの **Edit code** を開き、このリポジトリの `cloudflare-worker/word-csv-sync.js` の内容をすべて貼り付けてDeployします。
+4. WorkerのSettingsで **Domains & Routes** を開き、`workers.dev` のURLを有効にします。URLは `https://word-csv-sync.<あなたのCloudflareサブドメイン>.workers.dev` の形式です。
+
+### 2. GitHubの書き込みキーをWorkerだけに登録
+
+1. GitHubのSettings → Developer settings → Personal access tokens → Fine-grained tokensでトークンを作成します。
+2. Repository accessはこのリポジトリ `ADevUsingAI/word-search-project` のみにします。
+3. Repository permissionsの **Contents** を **Read and write** にします。ほかの権限は付与しません。
+4. 作成したトークンをCloudflare Workerの **Settings → Variables and Secrets** にSecretとして登録し、名前を `GITHUB_TOKEN` にします。
+5. 同じ場所に長く推測されにくい別の文字列をSecret `ADMIN_KEY` として登録します。これはWebアプリ側で入力する同期キーです。
+6. Secretを追加・変更したらWorkerを再デプロイします。
+
+**重要：GitHubトークンをindex.htmlや公開リポジトリに書かないでください。** GitHubトークンはCloudflare WorkerのSecretにだけ保存します。Webアプリに入力するのは `ADMIN_KEY` であり、GitHubトークンではありません。
+
+### 3. 開発者ページで接続
+
+1. 公開アプリを開き、開発者ページへ入ります。
+2. 「公開CSVとの自動同期」にWorker URLと `ADMIN_KEY` を入力します。
+3. 「同期設定を保存」を押します。
+4. 単語を追加・編集・削除し、保存します。成功すると画面上部に「公開CSVへの反映完了」と表示されます。
+
+Worker URLはこの端末に保存され、同期キーはブラウザーのセッション内に保持されます。別の端末・別ブラウザーでも開発者ページから同じ設定を行ってください。同期キーはセッションが終了すると再入力が必要になる場合があります。
+
+### 同期の仕組みと制限
+
+- 開発者ページ → Cloudflare Worker → GitHub Contents API → `1.csv` / `2.csv` / `3.csv` の順に更新します。
+- Workerは許可された3つのCSVだけを更新し、CSVヘッダー・列数・必須項目・重複を検証します。
+- 変更前の行が最新CSVと一致しない場合や、同時更新で競合した場合は安全のため更新を拒否します。最新データを再読み込みしてから再操作してください。
+- GitHub Pages側の公開・キャッシュ更新には少し時間がかかる場合があります。ほかの端末ではページを再読み込みしてください。
+- Worker未設定時や通信失敗時は端末内の編集内容だけが残り、公開CSVの更新は完了していません。画面の同期ステータスを必ず確認してください。
+- Cloudflare Workerの利用は無料枠内で運用できますが、Cloudflare/GitHubの利用条件や無料枠は各サービスの最新条件に従います。
 
 ## GitHub Pagesで公開する
 
