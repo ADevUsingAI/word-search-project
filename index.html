@@ -336,7 +336,19 @@
     .developer-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; }
     .developer-control, .developer-field input, .developer-field textarea { width:100%; min-width:0; border:1px solid var(--line); border-radius:10px; padding:11px 12px; color:var(--text); background:var(--surface); font:inherit; font-size:14px; }
     .developer-control { min-height:44px; }
-    .developer-search { margin-top:12px; }
+    .developer-search-wrap { position:relative; margin-top:14px; }
+    .developer-search { margin-top:0; padding-left:42px; padding-right:44px; border-radius:13px; min-height:52px; font-size:16px; box-shadow:0 2px 10px rgba(20,35,60,.045); }
+    .developer-search-icon { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:25px; line-height:1; pointer-events:none; }
+    .developer-search-clear { position:absolute; right:9px; top:50%; transform:translateY(-50%); width:32px; height:32px; border:0; border-radius:50%; color:var(--muted); background:var(--line-soft); font-size:22px; cursor:pointer; }
+    .developer-search-hint { margin:8px 2px 0; color:var(--muted); font-size:11px; line-height:1.6; }
+    .developer-search-empty { padding:30px 16px; border:1px dashed var(--line); border-radius:14px; color:var(--muted); text-align:center; font-size:13px; line-height:1.8; }
+    .developer-search-empty strong { display:block; margin-bottom:5px; color:var(--text); font-size:15px; }
+    .developer-results-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:14px 0 8px; color:var(--muted); font-size:12px; }
+    .developer-results-count { color:var(--text); font-weight:750; font-variant-numeric:tabular-nums; }
+    .developer-result-match { color:var(--accent); font-weight:750; }
+    .developer-records { display:grid; gap:8px; margin-top:10px; }
+    @media(max-width:600px) { .developer-panel { padding:14px; } .developer-search { font-size:16px; } }
+
     .developer-stats { margin-top:9px; color:var(--muted); font-size:12px; }
     .developer-add-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
     .developer-field { display:block; min-width:0; color:var(--muted); font-size:11px; font-weight:700; }
@@ -476,7 +488,12 @@
           <button class="tool-button primary" id="adminDownloadButton" type="button">このCSVをダウンロード</button>
         </div>
         <div class="developer-actions"><button class="tool-button" id="adminResetButton" type="button">端末編集を破棄して公開CSVへ戻す</button></div>
-        <input class="developer-control developer-search" id="adminSearchInput" type="search" placeholder="単語・意味から編集対象を検索">
+        <div class="developer-search-wrap">
+          <span class="developer-search-icon" aria-hidden="true">⌕</span>
+          <input class="developer-control developer-search" id="adminSearchInput" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="編集する英単語・日本語の意味を検索">
+          <button class="developer-search-clear" id="adminSearchClear" type="button" aria-label="検索をクリア" hidden>×</button>
+        </div>
+        <p class="developer-search-hint">英単語・意味・品詞・ページ番号で検索できます。検索結果から編集する単語を選んでください。</p>
         <div class="developer-stats" id="adminStats">CSVを読み込み中...</div>
       </section>
       <section class="developer-panel">
@@ -491,8 +508,8 @@
         <div class="developer-actions"><button class="tool-button primary" id="adminAddButton" type="button">追加して自動保存</button></div>
       </section>
       <section class="developer-panel">
-        <div class="section-heading"><div><span class="section-kicker">EDIT WORDS</span><h2>登録済み単語</h2></div></div>
-        <p class="developer-note">各単語の「保存」を押すと、この端末のブラウザへ自動保存され、検索データにもすぐ反映されます。GitHub上のCSVを更新するには、ダウンロードしたCSVをリポジトリへアップロードしてください。</p>
+        <div class="section-heading"><div><span class="section-kicker">SEARCH RESULTS</span><h2>検索結果から編集</h2></div></div>
+        <p class="developer-note">上の検索欄に単語を入力すると候補が表示されます。編集する単語を選び、変更後に保存してください。保存内容はこの端末に自動反映されます。</p>
         <div id="adminRecords" class="developer-records"></div>
       </section>
     </div>
@@ -1107,32 +1124,55 @@
       }
       function renderAdminRecords(){
         var list=$('adminRecords');
-        if(!adminMap||adminMap.word<0||adminMap.meaning<0){list.innerHTML='<div class="related-empty">このCSVの列構成を認識できません。</div>';return;}
-        var query=normalise($('adminSearchInput').value),html='',shown=0;
+        var rawQuery=$('adminSearchInput').value||'';
+        var query=normalise(rawQuery.trim());
+        $('adminSearchClear').hidden=!rawQuery.length;
+        if(!adminMap||adminMap.word<0||adminMap.meaning<0){
+          list.innerHTML='<div class="developer-search-empty"><strong>CSVを選択してください</strong>編集するCSVを読み込めていません。</div>';
+          return;
+        }
+        if(!query){
+          adminEditingIndex=-1;
+          list.innerHTML='<div class="developer-search-empty"><strong>編集する単語を検索</strong>上の検索欄に英単語または日本語の意味を入力してください。<br>候補が表示されたら「編集」を押して内容を変更できます。</div>';
+          $('adminStats').textContent=activeCsvFiles[adminFileIndex].name+' · 全'+adminRows.length+'件登録';
+          return;
+        }
+        var matches=[];
         adminRows.forEach(function(row,index){
           var word=cleanWord(adminField(row,'word')),meaning=adminField(row,'meaning'),posText=adminField(row,'pos'),pageText=adminField(row,'page');
-          if(query&&normalise(word+' '+meaning+' '+posText+' '+pageText).indexOf(query)<0)return;
-          shown++;
-          var isEditing=adminEditingIndex===index;
-          var bold=adminMap.isBold>=0?parseBoolean(adminField(row,'isBold')):/^\s*★/.test(adminField(row,'word'));
-          var tags=(posText?'<span class="developer-tag">'+escapeHtml(posText)+'</span>':'')+(pageText?'<span class="developer-tag">ページ '+escapeHtml(pageText)+'</span>':'')+(bold?'<span class="developer-tag important">重要語</span>':'');
-          var editor='';
-          if(isEditing){
-            var pos=adminMap.pos>=0?'<label class="developer-field">品詞<input data-admin-field="pos" value="'+escapeHtml(posText)+'" maxlength="100"></label>':'';
-            editor='<div class="developer-record-editor"><div class="developer-record-grid">'+
-              '<label class="developer-field">英単語<input data-admin-field="word" value="'+escapeHtml(word)+'" maxlength="160" autocomplete="off"></label>'+
-              '<label class="developer-field">掲載ページ<input data-admin-field="page" value="'+escapeHtml(pageText)+'" maxlength="100"></label>'+
-              '<label class="developer-field meaning-field">日本語の意味<textarea data-admin-field="meaning" maxlength="3000">'+escapeHtml(meaning)+'</textarea></label>'+pos+
-              '<label class="developer-check"><input data-admin-field="isBold" type="checkbox"'+(bold?' checked':'')+'>重要語として太字表示</label></div>'+
-              '<div class="developer-record-buttons"><button type="button" class="save" data-admin-action="save" data-admin-index="'+index+'">保存する</button><button type="button" data-admin-action="cancel" data-admin-index="'+index+'">キャンセル</button><button type="button" class="delete" data-admin-action="delete" data-admin-index="'+index+'">削除</button></div></div>';
-          }
-          html+='<article class="developer-record'+(isEditing?' is-editing':'')+'" data-admin-card="'+index+'">'+
-            '<div class="developer-record-summary"><div class="developer-record-copy"><div class="developer-record-word">'+escapeHtml(word||'（単語なし）')+'</div>'+
-            '<div class="developer-record-meaning">'+escapeHtml(meaning)+'</div><div class="developer-record-tags">'+tags+'</div></div>'+
-            '<button type="button" class="developer-edit-toggle" data-admin-action="edit" data-admin-index="'+index+'" aria-expanded="'+(isEditing?'true':'false')+'">'+(isEditing?'閉じる':'編集')+'</button></div>'+editor+'</article>';
+          var fields=[word,meaning,posText,pageText],joined=normalise(fields.join(' '));
+          if(joined.indexOf(query)<0)return;
+          var normalizedWord=normalise(word),score=normalizedWord===query?0:(normalizedWord.indexOf(query)===0?1:(normalizedWord.indexOf(query)>=0?2:(normalise(meaning).indexOf(query)>=0?3:4)));
+          matches.push({index:index,score:score,word:word,meaning:meaning,pos:posText,page:pageText});
         });
-        list.innerHTML=html||'<div class="related-empty">'+(query?'一致する単語がありません。':'登録されている単語がありません。')+'</div>';
-        $('adminStats').textContent=activeCsvFiles[adminFileIndex].name+' · 全'+adminRows.length+'件 / 表示 '+shown+'件';
+        matches.sort(function(a,b){return a.score-b.score||a.word.localeCompare(b.word,'en');});
+        var total=matches.length,limit=40,visible=matches.slice(0,limit),html='';
+        if(!total){
+          html='<div class="developer-search-empty"><strong>一致する単語がありません</strong>別の単語・意味で検索するか、入力を短くしてみてください。</div>';
+        }else{
+          html='<div class="developer-results-head"><span>検索結果</span><span class="developer-results-count">'+total+'件'+(total>limit?'（上位'+limit+'件を表示）':'')+'</span></div>';
+          visible.forEach(function(item){
+            var index=item.index,row=adminRows[index],isEditing=adminEditingIndex===index;
+            var bold=adminMap.isBold>=0?parseBoolean(adminField(row,'isBold')):/^\s*★/.test(adminField(row,'word'));
+            var tags=(item.pos?'<span class="developer-tag">'+escapeHtml(item.pos)+'</span>':'')+(item.page?'<span class="developer-tag">ページ '+escapeHtml(item.page)+'</span>':'')+(bold?'<span class="developer-tag important">重要語</span>':'');
+            var editor='';
+            if(isEditing){
+              var pos=adminMap.pos>=0?'<label class="developer-field">品詞<input data-admin-field="pos" value="'+escapeHtml(item.pos)+'" maxlength="100"></label>':'';
+              editor='<div class="developer-record-editor"><div class="developer-record-grid">'+
+                '<label class="developer-field">英単語<input data-admin-field="word" value="'+escapeHtml(item.word)+'" maxlength="160" autocomplete="off"></label>'+
+                '<label class="developer-field">掲載ページ<input data-admin-field="page" value="'+escapeHtml(item.page)+'" maxlength="100"></label>'+
+                '<label class="developer-field meaning-field">日本語の意味<textarea data-admin-field="meaning" maxlength="3000">'+escapeHtml(item.meaning)+'</textarea></label>'+pos+
+                '<label class="developer-check"><input data-admin-field="isBold" type="checkbox"'+(bold?' checked':'')+'>重要語として太字表示</label></div>'+
+                '<div class="developer-record-buttons"><button type="button" class="save" data-admin-action="save" data-admin-index="'+index+'">保存する</button><button type="button" data-admin-action="cancel" data-admin-index="'+index+'">キャンセル</button><button type="button" class="delete" data-admin-action="delete" data-admin-index="'+index+'">削除</button></div></div>';
+            }
+            html+='<article class="developer-record'+(isEditing?' is-editing':'')+'" data-admin-card="'+index+'">'+
+              '<div class="developer-record-summary"><div class="developer-record-copy"><div class="developer-record-word">'+escapeHtml(item.word||'（単語なし）')+'</div>'+
+              '<div class="developer-record-meaning">'+escapeHtml(item.meaning)+'</div><div class="developer-record-tags">'+tags+'</div></div>'+
+              '<button type="button" class="developer-edit-toggle" data-admin-action="edit" data-admin-index="'+index+'" aria-expanded="'+(isEditing?'true':'false')+'">'+(isEditing?'閉じる':'編集')+'</button></div>'+editor+'</article>';
+          });
+        }
+        list.innerHTML=html;
+        $('adminStats').textContent=activeCsvFiles[adminFileIndex].name+' · '+total+'件ヒット / 全'+adminRows.length+'件';
       }
       function saveAdminCsvFile(){
         var index=adminFileIndex,file=activeCsvFiles[index];if(!file)return false;
@@ -1700,8 +1740,9 @@
       $('developerLoginButton').addEventListener('click',submitDeveloperPassword);
       $('developerPasswordInput').addEventListener('keydown',function(event){if(event.key==='Enter'){event.preventDefault();submitDeveloperPassword();}});
       $('developerBackButton').addEventListener('click',closeDeveloperScreen);
-      $('adminFileSelect').addEventListener('change',function(){loadAdminFile(this.value);});
-      $('adminSearchInput').addEventListener('input',renderAdminRecords);
+      $('adminFileSelect').addEventListener('change',function(){adminEditingIndex=-1;loadAdminFile(this.value);});
+      $('adminSearchInput').addEventListener('input',function(){adminEditingIndex=-1;renderAdminRecords();});
+      $('adminSearchClear').addEventListener('click',function(){$('adminSearchInput').value='';adminEditingIndex=-1;renderAdminRecords();$('adminSearchInput').focus();});
       $('adminAddButton').addEventListener('click',addAdminRecord);
       $('adminDownloadButton').addEventListener('click',downloadAdminCsv);
       $('adminResetButton').addEventListener('click',resetAdminOverrides);
