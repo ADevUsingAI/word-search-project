@@ -1349,7 +1349,8 @@
         if(duplicate){showToast('同じ英単語がすでに登録されています。検索欄で確認してください。');$('adminNewWord').focus();return;}
         if(!adminMap||adminMap.word<0||adminMap.meaning<0){showToast('CSVの読み込みが完了していません。');return;}
         var row=[];for(var i=0;i<adminHeader.length;i++)row.push('');
-        adminSetField(row,'word',word);adminSetField(row,'meaning',meaning);adminSetField(row,'pos',$('adminNewPos').value.trim());
+        var newPos=$('adminNewPos').value.trim();
+        adminSetField(row,'word',word);adminSetField(row,'meaning',adminMap.pos<0&&newPos?newPos+' '+meaning:meaning);adminSetField(row,'pos',newPos);
         adminSetField(row,'page',$('adminNewPage').value.trim());adminSetField(row,'isBold',$('adminNewBold').checked?'1':'0');
         if(adminMap.isBold<0&&$('adminNewBold').checked)adminSetField(row,'word','★'+word);
         if(adminMap.id>=0)adminSetField(row,'id','dev-'+Date.now());
