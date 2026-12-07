@@ -1,0 +1,153 @@
+name: Sync developer edits to dictionary CSV
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sync-csv:
+    if: github.event.issue.user.login == 'ADevUsingAI' && startsWith(github.event.issue.title, '[Word Finder CSV]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate and apply CSV change
+        id: apply
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python - <<'PY'
+          import csv
+          import json
+          import os
+          import unicodedata
+
+          marker = '<!-- WORD_FINDER_CSV_SYNC -->'
+          body = os.environ.get('ISSUE_BODY') or ''
+          if marker not in body:
+              raise SystemExit('同期データの識別マーカーがありません。')
+          raw = body.split(marker, 1)[1].strip()
+          try:
+              payload = json.loads(raw)
+          except Exception as exc:
+              raise SystemExit('同期データをJSONとして読み取れません: ' + str(exc))
+
+          if payload.get('version') != 1:
+              raise SystemExit('未対応のデータ形式です。')
+          filename = payload.get('file')
+          if filename not in ('1.csv', '2.csv', '3.csv'):
+              raise SystemExit('更新対象CSVが許可されていません。')
+          change = payload.get('change') or {}
+          action = change.get('type')
+          path = os.path.join(os.getcwd(), filename)
+          if not os.path.isfile(path):
+              raise SystemExit(filename + ' が見つかりません。')
+
+          with open(path, 'r', encoding='utf-8-sig', newline='') as stream:
+              rows = list(csv.reader(stream))
+          if not rows:
+              raise SystemExit('CSVが空です。')
+          header = rows[0]
+          data = rows[1:]
+          lowered = [str(value).strip().lower() for value in header]
+          word_index = lowered.index('word') if 'word' in lowered else (lowered.index('英単語') if '英単語' in lowered else -1)
+          meaning_index = lowered.index('meaning') if 'meaning' in lowered else (lowered.index('日本語の意味') if '日本語の意味' in lowered else -1)
+          if word_index < 0 or meaning_index < 0:
+              raise SystemExit('CSVの列名に word / meaning がありません。')
+
+          def norm(value):
+              value = unicodedata.normalize('NFKC', str(value or '')).strip()
+              if value.startswith('★'):
+                  value = value[1:].strip()
+              return ' '.join(value.casefold().split())
+
+          def checked_row(value, label):
+              if not isinstance(value, list) or len(value) != len(header):
+                  raise SystemExit(label + 'の列数がCSVヘッダーと一致しません。')
+              return [str(cell if cell is not None else '') for cell in value]
+
+          if action == 'add':
+              new_row = checked_row(change.get('row'), '追加行')
+              word = norm(new_row[word_index])
+              meaning = new_row[meaning_index].strip()
+              if not word or not meaning:
+                  raise SystemExit('英単語と意味は必須です。')
+              if any(len(row) > word_index and norm(row[word_index]) == word for row in data):
+                  raise SystemExit('同じ英単語がすでにCSVに存在します。')
+              data.append(new_row)
+          elif action in ('update', 'delete'):
+              before = checked_row(change.get('before'), '変更前データ')
+              word = norm(before[word_index])
+              matches = [i for i, row in enumerate(data) if len(row) > word_index and norm(row[word_index]) == word]
+              exact = [i for i in matches if row_equal(data[i], before)]
+              if exact:
+                  target = exact[0]
+              elif len(matches) == 1:
+                  target = matches[0]
+              else:
+                  raise SystemExit('対象行を一意に特定できません。CSVを再読み込みしてから再操作してください。')
+
+              if action == 'delete':
+                  data.pop(target)
+              else:
+                  after = checked_row(change.get('after'), '変更後データ')
+                  new_word = norm(after[word_index])
+                  if not new_word or not after[meaning_index].strip():
+                      raise SystemExit('英単語と意味は必須です。')
+                  if any(i != target and len(row) > word_index and norm(row[word_index]) == new_word for i, row in enumerate(data)):
+                      raise SystemExit('変更後の英単語が別の行と重複しています。')
+                  data[target] = after
+          else:
+              raise SystemExit('不明な変更操作です。')
+
+          with open(path, 'w', encoding='utf-8', newline='') as stream:
+              writer = csv.writer(stream, lineterminator='\\n')
+              writer.writerow(header)
+              writer.writerows(data)
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              output.write('file=' + filename + '\\n')
+              output.write('action=' + action + '\\n')
+              output.write('count=' + str(len(data)) + '\\n')
+
+          print(filename + ' を更新しました。データ行数: ' + str(len(data)))
+
+          def row_equal(left, right):
+              return [str(x) for x in left] == [str(x) for x in right]
+          PY
+
+      - name: Commit and push CSV
+        env:
+          CSV_FILE: ${{ steps.apply.outputs.file }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$CSV_FILE"
+          git commit -m "Update dictionary CSV from developer console"
+          git push origin main
+
+      - name: Confirm and close request
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          CSV_FILE: ${{ steps.apply.outputs.file }}
+          ROW_COUNT: ${{ steps.apply.outputs.count }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --body "公開CSVへの反映が完了しました。\n\n- ファイル: `$CSV_FILE`\n- データ行数: $ROW_COUNT\n- GitHub Pagesは数分以内に更新されます。"
+          gh issue close "$ISSUE_NUMBER" --reason completed
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --body "CSVの自動反映に失敗しました。CSVはコミットされていません。Actionsの実行ログを確認してください。対象行が見つからない場合は、アプリを再読み込みしてからもう一度操作してください。"
