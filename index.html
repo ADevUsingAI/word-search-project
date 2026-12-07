@@ -951,63 +951,67 @@
         var loaded = Object.create(null);
         var completed = 0;
         var finished = false;
-        function finishOne(fileName, request, succeeded) {
+        var watchdog = null;
+        function finishAll(force) {
           if (finished) return;
-          if (succeeded) loaded[fileName] = { name: fileName, text: request.responseText || '' };
-          completed += 1;
-          if (completed !== DEFAULT_CSV_FILES.length) return;
+          if (!force && completed < DEFAULT_CSV_FILES.length) return;
           finished = true;
+          if (watchdog) window.clearTimeout(watchdog);
 
-          // ネットワークで取得できなかったファイルは、以前の端末キャッシュで補完する。
           saved.files.forEach(function (file) {
             if (DEFAULT_CSV_FILES.indexOf(file.name) < 0) return;
-            if (!loaded[file.name]) {
-              loaded[file.name] = file;
-              return;
-            }
-            // Service Workerの「未キャッシュ時に返す空CSV」は、保存済みデータで補う。
-            var networkText = String(loaded[file.name].text || '').replace(/^\uFEFF/, '').trim();
-            // ヘッダーだけの空CSVや空レスポンスなら、実データのある端末キャッシュを優先する。
+            if (!loaded[file.name]) { loaded[file.name] = file; return; }
+            var networkText = String(loaded[file.name].text || '').replace(/^\\uFEFF/, '').trim();
             if (!networkText || !parseDatabase(loaded[file.name].text).records.length) {
               if (parseDatabase(file.text).records.length) loaded[file.name] = file;
             }
           });
+
           var fileSet = DEFAULT_CSV_FILES.filter(function (name) { return !!loaded[name]; }).map(function (name) { return loaded[name]; });
           if (fileSet.length) {
-            var parsed = setDatabaseFromFiles(fileSet, fileSet.map(function (f) { return f.name; }).join(' + '), false);
+            var parsed = setDatabaseFromFiles(fileSet, fileSet.map(function (file) { return file.name; }).join(' + '), false);
             if (parsed.records.length) {
-              var cacheObject = { type: 'wordfinder-csv-set-v1', files: fileSet };
-              var cacheText = JSON.stringify(cacheObject);
+              var cacheText = JSON.stringify({ type: 'wordfinder-csv-set-v1', files: fileSet });
               if (cacheText.length <= MAX_LOCAL_CSV_CHARS) storageSet(KEYS.csv, cacheText);
-              if (fileSet.length < DEFAULT_CSV_FILES.length) showToast('読み込めたCSVを使用しています。一部ファイルは未取得です。');
+              if (fileSet.length < DEFAULT_CSV_FILES.length) showToast('一部のCSVを取得できませんでした。取得済みデータで起動しました。');
             } else if (!restoreCsvCache(cached)) {
               records = []; groups = []; updateDataStatus(); renderResults();
               showToast('CSVに有効な単語データがありません。列名と内容を確認してください。');
             }
           } else if (!restoreCsvCache(cached)) {
             records = []; groups = []; updateDataStatus(); renderResults();
-            showToast('単語データを読み込めませんでした。');
+            showToast('CSVを取得できませんでした。通信状態を確認するか、CSVを選択してください。');
           }
           checkResumeState();
         }
+
+        $('dataStatus').textContent = 'CSVを読み込み中… 0/' + DEFAULT_CSV_FILES.length;
+        watchdog = window.setTimeout(function () {
+          finishAll(true);
+        }, 15000);
 
         DEFAULT_CSV_FILES.forEach(function (fileName) {
           var request = new XMLHttpRequest();
           var settled = false;
           function settle(ok) {
-            if (settled) return;
+            if (settled || finished) return;
             settled = true;
-            finishOne(fileName, request, ok);
+            if (ok && request.status >= 200 && request.status < 300) {
+              loaded[fileName] = { name: fileName, text: request.responseText || '' };
+            }
+            completed += 1;
+            $('dataStatus').textContent = 'CSVを読み込み中… ' + completed + '/' + DEFAULT_CSV_FILES.length;
+            finishAll(false);
           }
           try {
             request.open('GET', './' + fileName, true);
-            request.timeout = 12000;
+            request.timeout = 10000;
             request.onload = function () { settle(request.status >= 200 && request.status < 300); };
             request.onerror = function () { settle(false); };
             request.ontimeout = function () { settle(false); };
             request.onabort = function () { settle(false); };
             request.send(null);
-          } catch (e) {
+          } catch (error) {
             settle(false);
           }
         });
