@@ -1091,10 +1091,9 @@
       function loadDefaultCsv() {
         var cached = storageGet(KEYS.csv);
         var saved = readCachedCsvFiles(cached);
-        if (storageGet(KEYS.adminOverride) === '1') {
-          if (restoreCsvCache(cached)) { checkResumeState(); return; }
-          storageRemove(KEYS.adminOverride);
-        }
+        // 公開サイトではGitHub上のCSVを常に正本として扱う。端末独自の編集キャッシュで
+        // 他端末・公開CSVの更新を隠さない。オフライン時だけ通常キャッシュへフォールバック。
+        storageRemove(KEYS.adminOverride);
         if (window.location.protocol === 'file:') {
           if (!restoreCsvCache(cached)) {
             records = []; groups = []; updateDataStatus(); renderResults();
@@ -1160,7 +1159,8 @@
             finishAll(false);
           }
           try {
-            request.open('GET', './' + fileName, true);
+            request.open('GET', './' + fileName + '?v=' + Date.now(), true);
+            request.setRequestHeader('Cache-Control', 'no-cache');
             request.timeout = 10000;
             request.onload = function () { settle(request.status >= 200 && request.status < 300); };
             request.onerror = function () { settle(false); };
@@ -1304,7 +1304,6 @@
         var cached=JSON.stringify({type:'wordfinder-csv-set-v1',files:nextFiles});
         if(cached.length>MAX_LOCAL_CSV_CHARS){showToast('保存データが大きすぎます。CSVをダウンロードして保管してください。');return false;}
         if(!storageSet(KEYS.csv,cached)){showToast('端末の保存容量が不足しているため保存できませんでした。');return false;}
-        storageSet(KEYS.adminOverride,'1');
         activeCsvFiles=nextFiles;
         setDatabaseFromFiles(activeCsvFiles,'開発者編集（この端末）',false);
         $('adminStats').textContent=file.name+' · '+adminRows.length+'行（端末保存済み）';
