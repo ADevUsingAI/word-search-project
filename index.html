@@ -350,6 +350,42 @@
     @media(max-width:600px) { .developer-panel { padding:14px; } .developer-search { font-size:16px; } }
 
     .developer-stats { margin-top:9px; color:var(--muted); font-size:12px; }
+    .developer-add-panel { overflow:hidden; }
+    .developer-step-count { flex:0 0 auto; padding:5px 9px; border-radius:999px; color:var(--accent); background:var(--accent-soft); font-size:10px; font-weight:750; }
+    .developer-add-guide { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:13px 0 17px; }
+    .developer-guide-step { display:flex; align-items:center; gap:7px; min-width:0; padding:9px 8px; border-radius:11px; background:var(--line-soft); }
+    .developer-guide-step>span { display:grid; place-items:center; flex:0 0 22px; width:22px; height:22px; border-radius:50%; color:white; background:var(--accent); font-size:11px; font-weight:800; }
+    .developer-guide-step strong,.developer-guide-step small { display:block; }
+    .developer-guide-step strong { color:var(--text); font-size:10px; }
+    .developer-guide-step small { margin-top:2px; color:var(--muted); font-size:9px; }
+    .developer-required,.developer-optional { margin-left:4px; padding:2px 5px; border-radius:5px; font-size:9px; font-weight:750; }
+    .developer-required { color:#c34b43; background:rgba(220,80,70,.1); }
+    .developer-optional { color:var(--muted); background:var(--line-soft); }
+    .developer-field-help { display:block; margin-top:5px; color:var(--muted); font-size:10px; line-height:1.5; font-weight:400; }
+    .developer-add-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 10px; }
+    .developer-add-grid .developer-field input,.developer-add-grid .developer-field textarea { min-height:46px; font-size:15px; }
+    .developer-add-grid .developer-field textarea { min-height:86px; }
+    .developer-bold-option { align-items:flex-start; padding:8px 0; }
+    .developer-bold-option span strong,.developer-bold-option span small { display:block; }
+    .developer-bold-option span strong { color:var(--text); font-size:11px; }
+    .developer-bold-option span small { margin-top:3px; color:var(--muted); font-size:10px; }
+    .developer-add-preview { margin-top:16px; padding:13px 14px; border:1px solid var(--line); border-radius:13px; background:var(--line-soft); }
+    .developer-preview-label { color:var(--muted); font-size:10px; font-weight:750; letter-spacing:.04em; }
+    .developer-preview-word { margin-top:7px; color:var(--text); font-size:18px; font-weight:800; overflow-wrap:anywhere; }
+    .developer-preview-meaning { margin-top:3px; color:var(--text); font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
+    .developer-preview-meta { margin-top:6px; color:var(--muted); font-size:10px; }
+    .developer-add-footer { margin-top:13px; padding-top:12px; border-top:1px solid var(--line-soft); }
+    .developer-add-status { margin:0; color:var(--muted); font-size:11px; line-height:1.6; }
+    .developer-add-footer .developer-actions { margin-top:9px; }
+    #adminAddButton:disabled { opacity:.45; cursor:not-allowed; }
+    @media(max-width:420px) {
+      .developer-add-guide { gap:5px; }
+      .developer-guide-step { align-items:flex-start; flex-direction:column; gap:5px; padding:8px 7px; }
+      .developer-guide-step strong { font-size:9px; }
+      .developer-guide-step small { font-size:8px; }
+      .developer-add-footer .developer-actions { display:grid; grid-template-columns:1fr 1.5fr; }
+      .developer-add-footer .tool-button { padding-left:8px; padding-right:8px; font-size:11px; }
+    }
     .developer-add-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
     .developer-field { display:block; min-width:0; color:var(--muted); font-size:11px; font-weight:700; }
     .developer-field input, .developer-field textarea { display:block; margin-top:6px; font-weight:400; resize:vertical; }
@@ -496,16 +532,45 @@
         <p class="developer-search-hint">英単語・意味・品詞・ページ番号で検索できます。検索結果から編集する単語を選んでください。</p>
         <div class="developer-stats" id="adminStats">CSVを読み込み中...</div>
       </section>
-      <section class="developer-panel">
-        <div class="section-heading"><div><span class="section-kicker">ADD WORD</span><h2>単語を追加</h2></div></div>
-        <div class="developer-add-grid">
-          <label class="developer-field">英単語<input id="adminNewWord" autocomplete="off" maxlength="160"></label>
-          <label class="developer-field">品詞<input id="adminNewPos" autocomplete="off" maxlength="100" placeholder="【名】【動】など"></label>
-          <label class="developer-field full">日本語の意味<textarea id="adminNewMeaning" maxlength="3000"></textarea></label>
-          <label class="developer-field">掲載ページ<input id="adminNewPage" autocomplete="off" maxlength="100"></label>
-          <label class="developer-check"><input id="adminNewBold" type="checkbox">重要語として太字表示</label>
+      <section class="developer-panel developer-add-panel">
+        <div class="section-heading"><div><span class="section-kicker">ADD WORD</span><h2>新しい単語を追加</h2></div><span class="developer-step-count">3項目で登録</span></div>
+        <div class="developer-add-guide">
+          <div class="developer-guide-step"><span>1</span><div><strong>英単語を入力</strong><small>例：important</small></div></div>
+          <div class="developer-guide-step"><span>2</span><div><strong>意味を入力</strong><small>例：重要な、大切な</small></div></div>
+          <div class="developer-guide-step"><span>3</span><div><strong>追加して保存</strong><small>すぐに検索データへ反映</small></div></div>
         </div>
-        <div class="developer-actions"><button class="tool-button primary" id="adminAddButton" type="button">追加して自動保存</button></div>
+        <div class="developer-add-grid">
+          <label class="developer-field">英単語 <span class="developer-required">必須</span>
+            <input id="adminNewWord" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="160" placeholder="例：important">
+            <small class="developer-field-help">英語のつづりを入力します。</small>
+          </label>
+          <label class="developer-field">品詞 <span class="developer-optional">任意</span>
+            <input id="adminNewPos" autocomplete="off" maxlength="100" placeholder="例：【形】">
+            <small class="developer-field-help">名詞・動詞・形容詞など。省略できます。</small>
+          </label>
+          <label class="developer-field full">日本語の意味 <span class="developer-required">必須</span>
+            <textarea id="adminNewMeaning" maxlength="3000" placeholder="例：重要な、大切な"></textarea>
+            <small class="developer-field-help">意味が複数ある場合は「、」で区切ると見やすくなります。</small>
+          </label>
+          <label class="developer-field">掲載ページ <span class="developer-optional">任意</span>
+            <input id="adminNewPage" autocomplete="off" maxlength="100" inputmode="numeric" placeholder="例：42">
+            <small class="developer-field-help">教科書などのページ番号。</small>
+          </label>
+          <label class="developer-check developer-bold-option"><input id="adminNewBold" type="checkbox"><span><strong>重要語として太字表示</strong><small>検索結果で目立たせます。</small></span></label>
+        </div>
+        <div class="developer-add-preview" id="adminAddPreview" aria-live="polite">
+          <div class="developer-preview-label">登録イメージ</div>
+          <div class="developer-preview-word" id="adminPreviewWord">英単語がここに表示されます</div>
+          <div class="developer-preview-meaning" id="adminPreviewMeaning">日本語の意味がここに表示されます</div>
+          <div class="developer-preview-meta" id="adminPreviewMeta">品詞・ページは任意項目です</div>
+        </div>
+        <div class="developer-add-footer">
+          <p class="developer-add-status" id="adminAddStatus">英単語と日本語の意味を入力すると追加できます。</p>
+          <div class="developer-actions">
+            <button class="tool-button" id="adminAddClearButton" type="button">入力をクリア</button>
+            <button class="tool-button primary" id="adminAddButton" type="button" disabled>単語を追加して保存</button>
+          </div>
+        </div>
       </section>
       <section class="developer-panel">
         <div class="section-heading"><div><span class="section-kicker">SEARCH RESULTS</span><h2>検索結果から編集</h2></div></div>
@@ -1120,7 +1185,7 @@
         adminRows=[];
         parsedRows.forEach(function(row,rowIndex){row=repairOverflowRow(row,adminHeader.length,adminMap,rowIndex+2,[]);while(row.length<adminHeader.length)row.push('');if(adminField(row,'word').trim())adminRows.push(row);});
         $('adminFileSelect').value=String(adminFileIndex);
-        $('adminStats').textContent=file.name+' · '+adminRows.length+'行';renderAdminRecords();return true;
+        $('adminStats').textContent=file.name+' · '+adminRows.length+'行';renderAdminRecords();updateAdminAddPreview();return true;
       }
       function renderAdminRecords(){
         var list=$('adminRecords');
@@ -1201,9 +1266,28 @@
         if(saveAdminCsvFile())showToast('変更をこの端末へ保存しました。');
         else{adminRows[index]=previous;adminEditingIndex=previousEditingIndex;renderAdminRecords();}
       }
+      function updateAdminAddPreview(){
+        var word=$('adminNewWord').value.trim(),meaning=$('adminNewMeaning').value.trim(),pos=$('adminNewPos').value.trim(),page=$('adminNewPage').value.trim();
+        $('adminPreviewWord').textContent=word||'英単語がここに表示されます';
+        $('adminPreviewMeaning').textContent=meaning||'日本語の意味がここに表示されます';
+        var meta=[pos||'品詞なし',page?'ページ '+page:'ページ指定なし'];
+        $('adminPreviewMeta').textContent=meta.join(' · ')+( $('adminNewBold').checked?' · 重要語':'');
+        var valid=!!(word&&meaning&&adminMap&&adminMap.word>=0&&adminMap.meaning>=0);
+        var duplicate=word&&adminRows.some(function(row){return normalise(cleanWord(adminField(row,'word')) )===normalise(word);});
+        $('adminAddButton').disabled=!valid||!!duplicate;
+        $('adminAddStatus').textContent=!adminMap?'CSVの読み込みを待っています。':!word?'英単語を入力してください。':!meaning?'日本語の意味を入力してください。':duplicate?'同じ英単語がすでに登録されています。検索して確認してください。':'入力内容を確認して「単語を追加して保存」を押してください。';
+        $('adminAddStatus').style.color=duplicate?'#c34b43':'';
+      }
+      function clearAdminAddForm(){
+        $('adminNewWord').value='';$('adminNewPos').value='';$('adminNewMeaning').value='';$('adminNewPage').value='';$('adminNewBold').checked=false;
+        updateAdminAddPreview();
+      }
       function addAdminRecord(){
         var word=$('adminNewWord').value.trim(),meaning=$('adminNewMeaning').value.trim();
-        if(!word||!meaning){showToast('英単語と意味を入力してください。');return;}
+        if(!word||!meaning){updateAdminAddPreview();showToast('必須項目の英単語と日本語の意味を入力してください。');return;}
+        var duplicate=adminRows.some(function(row){return normalise(cleanWord(adminField(row,'word')) )===normalise(word);});
+        if(duplicate){showToast('同じ英単語がすでに登録されています。検索欄で確認してください。');$('adminNewWord').focus();return;}
+        if(!adminMap||adminMap.word<0||adminMap.meaning<0){showToast('CSVの読み込みが完了していません。');return;}
         var row=[];for(var i=0;i<adminHeader.length;i++)row.push('');
         adminSetField(row,'word',word);adminSetField(row,'meaning',meaning);adminSetField(row,'pos',$('adminNewPos').value.trim());
         adminSetField(row,'page',$('adminNewPage').value.trim());adminSetField(row,'isBold',$('adminNewBold').checked?'1':'0');
@@ -1211,9 +1295,11 @@
         if(adminMap.id>=0)adminSetField(row,'id','dev-'+Date.now());
         adminRows.push(row);
         if(saveAdminCsvFile()){
-          $('adminNewWord').value='';$('adminNewPos').value='';$('adminNewMeaning').value='';$('adminNewPage').value='';
-          $('adminNewBold').checked=false;$('adminSearchInput').value='';renderAdminRecords();showToast('単語を追加し、自動保存しました。');
-        }else adminRows.pop();
+          clearAdminAddForm();
+          $('adminSearchInput').value=word;adminEditingIndex=-1;renderAdminRecords();
+          showToast('「'+word+'」を追加して保存しました。検索結果にも表示しています。');
+          $('adminSearchInput').focus();
+        }else{adminRows.pop();updateAdminAddPreview();}
       }
       function deleteAdminRecord(index){
         if(index<0||index>=adminRows.length)return;
@@ -1744,6 +1830,9 @@
       $('adminSearchInput').addEventListener('input',function(){adminEditingIndex=-1;renderAdminRecords();});
       $('adminSearchClear').addEventListener('click',function(){$('adminSearchInput').value='';adminEditingIndex=-1;renderAdminRecords();$('adminSearchInput').focus();});
       $('adminAddButton').addEventListener('click',addAdminRecord);
+      ['adminNewWord','adminNewPos','adminNewMeaning','adminNewPage'].forEach(function(id){$(id).addEventListener('input',updateAdminAddPreview);});
+      $('adminNewBold').addEventListener('change',updateAdminAddPreview);
+      $('adminAddClearButton').addEventListener('click',function(){clearAdminAddForm();$('adminNewWord').focus();showToast('入力内容をクリアしました。');});
       $('adminDownloadButton').addEventListener('click',downloadAdminCsv);
       $('adminResetButton').addEventListener('click',resetAdminOverrides);
       $('adminRecords').addEventListener('click',function(event){
