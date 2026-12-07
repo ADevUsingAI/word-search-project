@@ -301,6 +301,59 @@
       .definition-group .meaning-text { font-size: 15px; line-height: 1.8; }
     }
 
+  
+    .meaning-preview { font-size:16px; line-height:1.82; color:var(--text); }
+    .word-card .word-title { font-size:21px; }
+    .definition-group .meaning-item { padding:18px 19px; }
+    .definition-group .meaning-text { font-size:18px; line-height:1.95; font-weight:560; letter-spacing:.005em; }
+    .definition-group .meaning-marker { width:38px; height:38px; min-height:38px; flex-basis:38px; font-size:15px; }
+    @media (max-width:600px) {
+      .meaning-preview { font-size:16px; }
+      .definition-group .meaning-item { gap:12px; padding:16px 15px; }
+      .definition-group .meaning-text { font-size:17px; line-height:1.9; }
+      .definition-group .meaning-marker { width:35px; height:35px; min-height:35px; flex-basis:35px; }
+    }
+    .developer-page { width:100%; max-width:920px; margin:0 auto; padding:24px 0 60px; }
+    .developer-head { display:flex; align-items:center; gap:14px; margin-bottom:20px; }
+    .developer-head h1 { margin:0; font-size:24px; font-weight:750; letter-spacing:-.035em; }
+    .developer-head p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+    .developer-panel { margin:14px 0; padding:17px; border:1px solid var(--line); border-radius:16px; background:var(--surface); }
+    .developer-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; }
+    .developer-control, .developer-field input, .developer-field textarea { width:100%; min-width:0; border:1px solid var(--line); border-radius:10px; padding:11px 12px; color:var(--text); background:var(--surface); font:inherit; font-size:14px; }
+    .developer-control { min-height:44px; }
+    .developer-search { margin-top:12px; }
+    .developer-stats { margin-top:9px; color:var(--muted); font-size:12px; }
+    .developer-add-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .developer-field { display:block; min-width:0; color:var(--muted); font-size:11px; font-weight:700; }
+    .developer-field input, .developer-field textarea { display:block; margin-top:6px; font-weight:400; resize:vertical; }
+    .developer-field textarea { min-height:76px; line-height:1.65; }
+    .developer-field.full { grid-column:1/-1; }
+    .developer-check { display:flex; align-items:center; gap:8px; margin:8px 0; color:var(--muted); font-size:12px; }
+    .developer-check input { accent-color:var(--accent); }
+    .developer-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:12px; }
+    .developer-records { display:grid; gap:10px; margin-top:14px; }
+    .developer-record { padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+    .developer-record-head { display:flex; justify-content:space-between; gap:10px; margin-bottom:10px; color:var(--muted); font-size:11px; }
+    .developer-record-grid { display:grid; grid-template-columns:minmax(0,1fr) 130px; gap:9px; }
+    .developer-record-grid .meaning-field { grid-column:1/-1; }
+    .developer-record-grid input, .developer-record-grid textarea { font-size:14px; }
+    .developer-record-grid textarea { min-height:68px; }
+    .developer-record-buttons { display:flex; gap:8px; margin-top:10px; }
+    .developer-record-buttons button { min-height:35px; padding:0 13px; border:1px solid var(--line); border-radius:9px; color:var(--text); background:var(--surface); font-size:12px; cursor:pointer; }
+    .developer-record-buttons .save { border-color:var(--accent); color:#fff; background:var(--accent); }
+    .developer-record-buttons .delete { margin-left:auto; color:var(--danger); }
+    .developer-note { color:var(--muted); font-size:11px; line-height:1.7; }
+    .developer-password { max-width:390px; }
+    .developer-password input { width:100%; min-height:46px; margin-top:16px; padding:0 13px; border:1px solid var(--line); border-radius:10px; color:var(--text); background:var(--surface); font-size:16px; }
+    @media (max-width:600px) {
+      .developer-page { padding-top:12px; }
+      .developer-panel { padding:13px; }
+      .developer-toolbar { grid-template-columns:1fr; }
+      .developer-add-grid { grid-template-columns:1fr; }
+      .developer-field.full { grid-column:auto; }
+      .developer-record-grid { grid-template-columns:minmax(0,1fr) 95px; }
+    }
+
   </style>
 </head>
 <body>
@@ -311,7 +364,7 @@
 
     <main id="searchScreen">
       <section class="search-area" aria-label="単語検索">
-        <h1 class="hero-title">単語検索</h1>
+        <h1 class="hero-title" id="heroTitle">単語検索</h1>
         <p class="hero-caption">英単語と日本語の意味を、すばやく検索</p>
         <div class="search-panel">
           <div class="search-field">
@@ -382,6 +435,50 @@
     </div>
   </section>
 
+
+  <section id="developerScreen" class="hidden" aria-label="Developer tools">
+    <div class="developer-page">
+      <header class="developer-head">
+        <button class="back-button" id="developerBackButton" type="button" aria-label="閉じる">‹</button>
+        <div><h1>Developer Console</h1><p>辞書CSVエディター</p></div>
+      </header>
+      <section class="developer-panel">
+        <div class="developer-toolbar">
+          <select id="adminFileSelect" class="developer-control" aria-label="編集するCSV"></select>
+          <button class="tool-button primary" id="adminDownloadButton" type="button">このCSVをダウンロード</button>
+        </div>
+        <input class="developer-control developer-search" id="adminSearchInput" type="search" placeholder="単語・意味から編集対象を検索">
+        <div class="developer-stats" id="adminStats">CSVを読み込み中...</div>
+      </section>
+      <section class="developer-panel">
+        <div class="section-heading"><div><span class="section-kicker">ADD WORD</span><h2>単語を追加</h2></div></div>
+        <div class="developer-add-grid">
+          <label class="developer-field">英単語<input id="adminNewWord" autocomplete="off" maxlength="160"></label>
+          <label class="developer-field">品詞<input id="adminNewPos" autocomplete="off" maxlength="100" placeholder="【名】【動】など"></label>
+          <label class="developer-field full">日本語の意味<textarea id="adminNewMeaning" maxlength="3000"></textarea></label>
+          <label class="developer-field">掲載ページ<input id="adminNewPage" autocomplete="off" maxlength="100"></label>
+          <label class="developer-check"><input id="adminNewBold" type="checkbox">重要語として太字表示</label>
+        </div>
+        <div class="developer-actions"><button class="tool-button primary" id="adminAddButton" type="button">追加して自動保存</button></div>
+      </section>
+      <section class="developer-panel">
+        <div class="section-heading"><div><span class="section-kicker">EDIT WORDS</span><h2>登録済み単語</h2></div></div>
+        <p class="developer-note">各単語の「保存」を押すと、この端末のブラウザへ自動保存され、検索データにもすぐ反映されます。GitHub上のCSVを更新するには、ダウンロードしたCSVをリポジトリへアップロードしてください。</p>
+        <div id="adminRecords" class="developer-records"></div>
+      </section>
+    </div>
+  </section>
+  <div class="overlay" id="developerPasswordOverlay" hidden>
+    <section class="dialog developer-password" role="dialog" aria-modal="true" aria-labelledby="developerPasswordTitle">
+      <div class="dialog-top">
+        <div><h2 id="developerPasswordTitle">開発者認証</h2><p class="dialog-sub">パスワードを入力してください。</p></div>
+        <button class="close-button" type="button" data-close="developerPasswordOverlay" aria-label="閉じる">×</button>
+      </div>
+      <input id="developerPasswordInput" type="password" autocomplete="current-password" placeholder="パスワード">
+      <div class="dialog-actions"><button class="tool-button" type="button" data-close="developerPasswordOverlay">キャンセル</button><button class="tool-button primary" id="developerLoginButton" type="button">開く</button></div>
+    </section>
+  </div>
+
   <div class="overlay" id="importOverlay" hidden>
     <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="importTitle">
       <div class="dialog-top"><div><h2 id="importTitle">CSVを読み込む</h2></div><button class="close-button" type="button" data-close="importOverlay" aria-label="閉じる">×</button></div>
@@ -407,13 +504,21 @@
         history: 'wordFinder_history_v1',
         state: 'wordFinder_state_v1',
         resume: 'wordFinder_resumeNoAsk_v1',
-        csv: 'wordFinder_csvCache_v1'
+        csv: 'wordFinder_csvCache_v1',
+        adminOverride: 'wordFinder_adminCsvOverride_v1'
       };
       var MAX_HISTORY = 100;
       var MAX_LOCAL_CSV_CHARS = 1800000;
       var DEFAULT_CSV_FILES = ['1.csv', '2.csv', '3.csv'];
       var records = [];
       var groups = [];
+      var activeCsvFiles = [];
+      var adminRows = [];
+      var adminHeader = [];
+      var adminMap = null;
+      var adminFileIndex = 0;
+      var relatedIndex = null;
+      var titleTapCount = 0;
       var historyItems = [];
       var currentMode = 'all';
       var currentQuery = '';
@@ -708,8 +813,10 @@
         var unique = deduplicateRecords(parsed.records);
         parsed.records = unique.records;
         if (unique.duplicates) parsed.warnings.push(unique.duplicates + '件の重複データを除外しました。');
+        activeCsvFiles = [{ name: '1.csv', text: csvText }];
         records = parsed.records;
         groups = buildGroups(records);
+        relatedIndex = null;
         dataSource = source;
         if (persist) {
           if (csvText.length <= MAX_LOCAL_CSV_CHARS) {
@@ -777,8 +884,10 @@
       }
       function setDatabaseFromFiles(fileTexts, source, persist) {
         var parsed = parseCsvFileSet(fileTexts);
+        activeCsvFiles = fileTexts.map(function (file) { return { name: file.name, text: file.text }; });
         records = parsed.records;
         groups = buildGroups(records);
+        relatedIndex = null;
         dataSource = source;
         if (persist) {
           var cacheObject = { type: 'wordfinder-csv-set-v1', files: fileTexts };
@@ -825,6 +934,10 @@
       function loadDefaultCsv() {
         var cached = storageGet(KEYS.csv);
         var saved = readCachedCsvFiles(cached);
+        if (storageGet(KEYS.adminOverride) === '1') {
+          if (restoreCsvCache(cached)) { checkResumeState(); return; }
+          storageRemove(KEYS.adminOverride);
+        }
         if (window.location.protocol === 'file:') {
           if (!restoreCsvCache(cached)) {
             records = []; groups = []; updateDataStatus(); renderResults();
@@ -935,6 +1048,122 @@
             try { reader.readAsText(file); }
             catch (secondError) { finishOne(false); }
           }
+        });
+      }
+
+
+      function adminField(row,field){var col=adminMap&&typeof adminMap[field]==='number'?adminMap[field]:-1;return col>=0?String(row[col]==null?'':row[col]):'';}
+      function adminSetField(row,field,value){var col=adminMap&&typeof adminMap[field]==='number'?adminMap[field]:-1;if(col>=0)row[col]=String(value==null?'':value);}
+      function csvEscapeCell(value){var text=String(value==null?'':value);return /[",\r\n]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text;}
+      function serializeCsvRows(rows){return rows.map(function(row){return row.map(csvEscapeCell).join(',');}).join('\r\n')+'\r\n';}
+      function loadAdminFile(index){
+        if(!activeCsvFiles.length){showToast('編集できるCSVが読み込まれていません。');return false;}
+        adminFileIndex=Math.max(0,Math.min(activeCsvFiles.length-1,Number(index)||0));
+        var file=activeCsvFiles[adminFileIndex],parsedRows=parseCsv(file.text);
+        if(!parsedRows.length){showToast('CSVが空です。');return false;}
+        var detected=findHeaderMap(parsedRows[0]);
+        if(detected.word>=0){adminHeader=parsedRows.shift();adminMap=detected;}
+        else{adminHeader=['ID','英単語','発音記号','品詞','日本語の意味','ページ','重み'];adminMap={id:0,word:1,pronunciation:2,pos:3,meaning:4,page:5,weight:6,isBold:-1};}
+        adminRows=[];
+        parsedRows.forEach(function(row,rowIndex){row=repairOverflowRow(row,adminHeader.length,adminMap,rowIndex+2,[]);while(row.length<adminHeader.length)row.push('');if(adminField(row,'word').trim())adminRows.push(row);});
+        $('adminFileSelect').value=String(adminFileIndex);
+        $('adminStats').textContent=file.name+' · '+adminRows.length+'行';renderAdminRecords();return true;
+      }
+      function renderAdminRecords(){
+        var list=$('adminRecords');
+        if(!adminMap||adminMap.word<0||adminMap.meaning<0){list.innerHTML='<div class="related-empty">このCSVの列構成を認識できません。</div>';return;}
+        var query=normalise($('adminSearchInput').value),html='',shown=0;
+        adminRows.forEach(function(row,index){
+          var word=cleanWord(adminField(row,'word')),meaning=adminField(row,'meaning');
+          if(query&&normalise(word+' '+meaning+' '+adminField(row,'pos')).indexOf(query)<0)return;
+          shown++;
+          var pos=adminMap.pos>=0?'<label class="developer-field">品詞<input data-admin-field="pos" value="'+escapeHtml(adminField(row,'pos'))+'"></label>':'';
+          var bold=adminMap.isBold>=0?parseBoolean(adminField(row,'isBold')):/^\s*★/.test(adminField(row,'word'));
+          html+='<article class="developer-record" data-admin-card="'+index+'"><div class="developer-record-head"><span>データ #'+(index+1)+'</span><span>'+escapeHtml(adminField(row,'id'))+'</span></div>'+
+            '<div class="developer-record-grid"><label class="developer-field">英単語<input data-admin-field="word" value="'+escapeHtml(word)+'" maxlength="160"></label>'+
+            '<label class="developer-field">掲載ページ<input data-admin-field="page" value="'+escapeHtml(adminField(row,'page'))+'" maxlength="100"></label>'+
+            '<label class="developer-field meaning-field">日本語の意味<textarea data-admin-field="meaning" maxlength="3000">'+escapeHtml(meaning)+'</textarea></label>'+pos+
+            '<label class="developer-check"><input data-admin-field="isBold" type="checkbox"'+(bold?' checked':'')+'>重要語</label></div>'+
+            '<div class="developer-record-buttons"><button type="button" class="save" data-admin-action="save" data-admin-index="'+index+'">変更を保存</button><button type="button" class="delete" data-admin-action="delete" data-admin-index="'+index+'">削除</button></div></article>';
+        });
+        list.innerHTML=html||'<div class="related-empty">一致する単語がありません。</div>';
+        $('adminStats').textContent=activeCsvFiles[adminFileIndex].name+' · '+adminRows.length+'行（表示 '+shown+'件）';
+      }
+      function saveAdminCsvFile(){
+        var file=activeCsvFiles[adminFileIndex];if(!file)return false;
+        file.text=serializeCsvRows([adminHeader].concat(adminRows));
+        var cached=JSON.stringify({type:'wordfinder-csv-set-v1',files:activeCsvFiles});
+        if(cached.length>MAX_LOCAL_CSV_CHARS){showToast('保存データが大きすぎます。CSVをダウンロードして保管してください。');return false;}
+        if(!storageSet(KEYS.csv,cached)){showToast('端末の保存容量が不足しているため保存できませんでした。');return false;}
+        storageSet(KEYS.adminOverride,'1');
+        setDatabaseFromFiles(activeCsvFiles,'開発者編集（この端末）',false);
+        $('adminStats').textContent=file.name+' · '+adminRows.length+'行（保存済み）';renderAdminRecords();return true;
+      }
+      function saveAdminRecord(index,card){
+        var row=adminRows[index];if(!row||!card)return;
+        Array.prototype.forEach.call(card.querySelectorAll('[data-admin-field]'),function(field){
+          var name=field.getAttribute('data-admin-field'),value=name==='isBold'?(field.checked?'1':'0'):field.value;
+          if(name==='word'){value=String(value||'').trim();var check=card.querySelector('[data-admin-field="isBold"]');if(adminMap.isBold<0&&check&&check.checked)value='★'+value;}
+          adminSetField(row,name,value);
+        });
+        if(!adminField(row,'word').trim()||!adminField(row,'meaning').trim()){showToast('英単語と意味は必ず入力してください。');return;}
+        if(saveAdminCsvFile())showToast('変更をこの端末へ保存しました。');
+      }
+      function addAdminRecord(){
+        var word=$('adminNewWord').value.trim(),meaning=$('adminNewMeaning').value.trim();
+        if(!word||!meaning){showToast('英単語と意味を入力してください。');return;}
+        var row=[];for(var i=0;i<adminHeader.length;i++)row.push('');
+        adminSetField(row,'word',word);adminSetField(row,'meaning',meaning);adminSetField(row,'pos',$('adminNewPos').value.trim());
+        adminSetField(row,'page',$('adminNewPage').value.trim());adminSetField(row,'isBold',$('adminNewBold').checked?'1':'0');
+        if(adminMap.isBold<0&&$('adminNewBold').checked)adminSetField(row,'word','★'+word);
+        if(adminMap.id>=0)adminSetField(row,'id','dev-'+Date.now());
+        adminRows.push(row);
+        if(saveAdminCsvFile()){
+          $('adminNewWord').value='';$('adminNewPos').value='';$('adminNewMeaning').value='';$('adminNewPage').value='';
+          $('adminNewBold').checked=false;$('adminSearchInput').value='';renderAdminRecords();showToast('単語を追加し、自動保存しました。');
+        }else adminRows.pop();
+      }
+      function deleteAdminRecord(index){
+        if(index<0||index>=adminRows.length)return;
+        var word=cleanWord(adminField(adminRows[index],'word'));if(!window.confirm('「'+word+'」を削除しますか？'))return;
+        var removed=adminRows.splice(index,1)[0];if(saveAdminCsvFile())showToast('単語を削除し、自動保存しました。');else adminRows.splice(index,0,removed);
+      }
+      function downloadAdminCsv(){
+        var file=activeCsvFiles[adminFileIndex];if(!file){showToast('CSVがありません。');return;}
+        var blob=new Blob(['\uFEFF'+serializeCsvRows([adminHeader].concat(adminRows))],{type:'text/csv;charset=utf-8;'});
+        var url=URL.createObjectURL(blob),anchor=document.createElement('a');anchor.href=url;anchor.download=file.name;
+        document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(function(){URL.revokeObjectURL(url);},1000);
+      }
+      function closeDeveloperScreen(){
+        $('developerScreen').classList.add('hidden');$('developerPasswordOverlay').hidden=true;
+        $('searchScreen').classList.remove('hidden');$('historyScreen').classList.add('hidden');$('detailScreen').classList.add('hidden');
+        currentScreen='search';renderResults();
+      }
+      function openDeveloperScreen(){
+        if(!activeCsvFiles.length){showToast('CSVの読み込みが終わってから開いてください。');return;}
+        $('developerPasswordOverlay').hidden=true;$('searchScreen').classList.add('hidden');$('historyScreen').classList.add('hidden');
+        $('detailScreen').classList.add('hidden');$('developerScreen').classList.remove('hidden');$('adminSearchInput').value='';
+        $('adminFileSelect').innerHTML=activeCsvFiles.map(function(file,index){return '<option value="'+index+'">'+escapeHtml(file.name)+'</option>';}).join('');
+        loadAdminFile(Math.min(adminFileIndex,activeCsvFiles.length-1));window.scrollTo(0,0);
+      }
+      function bytesFromBase64(value){var binary=window.atob(value),bytes=new Uint8Array(binary.length);for(var i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes;}
+      function verifyDeveloperPassword(password){
+        if(!window.crypto||!window.crypto.subtle||!window.TextEncoder){showToast('このブラウザでは安全な認証処理を利用できません。HTTPSで開いてください。');return Promise.resolve(false);}
+        var salt=bytesFromBase64('rn+sB0hKk/GV2mviYBIxfw=='),expected=bytesFromBase64('paXuToYJkdeHEPJ+MfBW7Lu7lpRGJt0WUYY2HuQHfWY=');
+        return window.crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']).then(function(key){
+          return window.crypto.subtle.deriveBits({name:'PBKDF2',salt:salt,iterations:200000,hash:'SHA-256'},key,256);
+        }).then(function(bits){
+          var actual=new Uint8Array(bits),mismatch=actual.length^expected.length;
+          for(var i=0;i<actual.length;i++)mismatch|=actual[i]^expected[i];return mismatch===0;
+        }).catch(function(){return false;});
+      }
+      function submitDeveloperPassword(){
+        var button=$('developerLoginButton'),password=$('developerPasswordInput').value;
+        if(!password){showToast('パスワードを入力してください。');return;}
+        button.disabled=true;button.textContent='確認中...';
+        verifyDeveloperPassword(password).then(function(valid){
+          button.disabled=false;button.textContent='開く';$('developerPasswordInput').value='';
+          if(valid)openDeveloperScreen();else showToast('パスワードが違います。');
         });
       }
 
@@ -1140,49 +1369,88 @@
         return definitions;
       }
       function relatedNormalise(value) {
-        return String(value == null ? '' : value).toLowerCase()
-          .replace(/[\s　・、。，．.!！?？:：;；()（）「」『』【】\[\]{}]+/g, ' ').trim();
+        var text = String(value == null ? '' : value).toLowerCase();
+        try { if (text.normalize) text = text.normalize('NFKC'); } catch (e) {}
+        return text.replace(/[\s　・、。，．.!！?？:：;；()（）「」『』【】\[\]{}]+/g, ' ').trim();
+      }
+      function relatedEnglishRoot(word) {
+        var value = String(word || '').toLowerCase().replace(/[^a-z'-]/g, '');
+        if (value.length < 4) return value;
+        if (/ies$/.test(value) && value.length > 4) return value.slice(0,-3) + 'y';
+        if (/ing$/.test(value) && value.length > 5) { value=value.slice(0,-3); if (/(.)\1$/.test(value)) value=value.slice(0,-1); return value; }
+        if (/ed$/.test(value) && value.length > 4) { value=value.slice(0,-2); if (/(.)\1$/.test(value)) value=value.slice(0,-1); return value; }
+        if (/(ches|shes|xes|zes|sses)$/.test(value)) return value.slice(0,-2);
+        if (/s$/.test(value) && !/(ss|us|is)$/.test(value)) return value.slice(0,-1);
+        return value;
       }
       function relatedTokens(value) {
-        var text = relatedNormalise(value), tokens = [], match;
-        var english = /[a-z][a-z'-]{1,}/g;
-        while ((match = english.exec(text))) tokens.push(match[0]);
-        var japanese = text.replace(/[a-z0-9' -]/g, ' ').replace(/\s+/g, '');
-        // 日本語は2文字以上の連続文字列と2-gramを使い、短い助詞だけの一致を避ける。
-        var runs = japanese.match(/[\u3040-\u30ff\u3400-\u9fff]{2,}/g) || [];
-        runs.forEach(function (run) {
-          if (run.length <= 8) tokens.push(run);
-          for (var k = 0; k < run.length - 1; k += 1) tokens.push(run.slice(k, k + 2));
+        var text=relatedNormalise(value),tokens=[],match;
+        var stopEnglish={a:1,an:1,the:1,to:1,of:1,in:1,on:1,at:1,for:1,from:1,by:1,with:1,and:1,or:1,but:1,be:1,am:1,is:1,are:1,was:1,were:1,do:1,does:1,did:1,have:1,has:1,had:1,it:1,its:1,this:1,that:1,these:1,those:1,i:1,you:1,he:1,she:1,we:1,they:1,me:1,my:1,your:1,his:1,her:1,our:1,their:1,as:1,if:1,so:1,not:1,no:1};
+        var stopJapanese={'こと':1,'もの':1,'ため':1,'よう':1,'それ':1,'これ':1,'あれ':1,'する':1,'いる':1,'ある':1,'なる':1,'でき':1,'など':1,'ほか':1,'から':1,'まで':1,'について':1,'として':1,'によって':1,'という':1};
+        var english=/[a-z][a-z'-]{1,}/g;
+        while((match=english.exec(text))){
+          var word=match[0].replace(/^['-]+|['-]+$/g,'');
+          if(word.length<2||stopEnglish[word]) continue;
+          tokens.push('en:'+word);
+          var root=relatedEnglishRoot(word);
+          if(root&&root!==word&&root.length>2&&!stopEnglish[root]) tokens.push('en:'+root);
+        }
+        var japanese=text.replace(/[a-z0-9' -]/g,' ').replace(/\s+/g,'');
+        var runs=japanese.match(/[\u3040-\u30ff\u3400-\u9fff]{2,}/g)||[];
+        runs.forEach(function(run){
+          if(run.length>=3&&run.length<=10&&!stopJapanese[run]) tokens.push('ja:'+run);
+          for(var k=0;k<run.length-1;k++){var bi=run.slice(k,k+2);if(!stopJapanese[bi])tokens.push('ja:'+bi);}
+          for(var n=0;n<run.length-2;n++){var tri=run.slice(n,n+3);if(!stopJapanese[tri])tokens.push('ja:'+tri);}
         });
-        return Array.from(new Set(tokens));
+        return tokens;
       }
-      function getRelatedScore(source, target, sourceMeaningText) {
-        var score = 0, sourceMeanings = source.meanings.map(relatedNormalise);
-        var targetMeanings = target.meanings.map(relatedNormalise);
-        var sourceText = sourceMeanings.join(' '), targetText = targetMeanings.join(' ');
-        var i, j, token, overlap = 0, targetTokens = relatedTokens(targetText);
-        // 意味が完全一致する場合は最も強い関連。
-        for (i = 0; i < sourceMeanings.length; i += 1) {
-          for (j = 0; j < targetMeanings.length; j += 1) {
-            if (sourceMeanings[i] && sourceMeanings[i] === targetMeanings[j]) score = Math.max(score, 100);
-            else if (sourceMeanings[i].length >= 3 && targetMeanings[j].length >= 3 &&
-              (sourceMeanings[i].indexOf(targetMeanings[j]) >= 0 || targetMeanings[j].indexOf(sourceMeanings[i]) >= 0)) score = Math.max(score, 65);
-          }
-        }
-        // 相手の英単語が意味欄に明示されている場合。
-        var escaped = target.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        if (target.word.length >= 2 && new RegExp('(^|[^A-Za-z0-9])' + escaped + '([^A-Za-z0-9]|$)', 'i').test(sourceMeaningText)) score = Math.max(score, 90);
-        // 意味欄どうしの語彙的な重なり。重複語の数に応じて加点。
-        var sourceTokens = relatedTokens(sourceText);
-        for (i = 0; i < sourceTokens.length; i += 1) {
-          token = sourceTokens[i];
-          if (token.length >= 2 && targetTokens.indexOf(token) >= 0) overlap += token.length >= 4 ? 2 : 1;
-        }
-        if (overlap >= 3) score = Math.max(score, 20 + Math.min(overlap, 25));
-        // 単語自体が相手の意味欄に現れる場合も関連候補にする。
-        escaped = source.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        if (source.word.length >= 2 && new RegExp('(^|[^A-Za-z0-9])' + escaped + '([^A-Za-z0-9]|$)', 'i').test(targetText)) score = Math.max(score, 85);
-        return score;
+      function buildRelatedIndex() {
+        var docs=[],df=Object.create(null),count=Math.max(groups.length,1);
+        groups.forEach(function(group){
+          var defs=getGroupDefinitions(group);
+          var text=[group.word,(group.pos||[]).join(' '),defs.map(function(x){return x.text;}).join(' ')].join(' ');
+          var freq=Object.create(null);
+          relatedTokens(text).forEach(function(token){freq[token]=(freq[token]||0)+1;});
+          Object.keys(freq).forEach(function(token){df[token]=(df[token]||0)+1;});
+          docs.push({key:group.key,frequencies:freq,vector:Object.create(null),norm:0});
+        });
+        docs.forEach(function(doc){
+          var squared=0;
+          Object.keys(doc.frequencies).forEach(function(token){
+            var weight=(1+Math.log(doc.frequencies[token]))*(Math.log(1+(count+1)/((df[token]||0)+1))+1);
+            doc.vector[token]=weight;squared+=weight*weight;
+          });
+          doc.norm=Math.sqrt(squared)||1;
+        });
+        var byKey=Object.create(null);docs.forEach(function(doc){byKey[doc.key]=doc;});
+        relatedIndex={byKey:byKey};
+      }
+      function getRelatedScore(source,target) {
+        if(!relatedIndex)buildRelatedIndex();
+        var a=relatedIndex.byKey[source.key],b=relatedIndex.byKey[target.key];
+        if(!a||!b)return 0;
+        var dot=0,key,score;
+        for(key in a.vector)if(Object.prototype.hasOwnProperty.call(a.vector,key)&&b.vector[key])dot+=a.vector[key]*b.vector[key];
+        score=dot/(a.norm*b.norm)*100;
+        if(!score)return 0;
+        var sm=getGroupDefinitions(source).map(function(x){return relatedNormalise(x.text);});
+        var tm=getGroupDefinitions(target).map(function(x){return relatedNormalise(x.text);});
+        var exact=false,partial=false;
+        sm.forEach(function(left){tm.forEach(function(right){
+          if(!left||!right)return;
+          if(left===right)exact=true;
+          else if(left.length>=4&&right.length>=4&&(left.indexOf(right)>=0||right.indexOf(left)>=0))partial=true;
+        });});
+        if(exact)score+=24;else if(partial)score+=8;
+        var sourceText=sm.join(' '),targetText=tm.join(' ');
+        var targetWord=relatedNormalise(target.word),sourceWord=relatedNormalise(source.word);
+        if(targetWord.length>=3&&new RegExp('(^|[^a-z0-9])'+targetWord.replace(/[.*+?^$()|[\]\\]/g,'\\$&')+'([^a-z0-9]|$)','i').test(sourceText))score+=18;
+        if(sourceWord.length>=3&&new RegExp('(^|[^a-z0-9])'+sourceWord.replace(/[.*+?^$()|[\]\\]/g,'\\$&')+'([^a-z0-9]|$)','i').test(targetText))score+=18;
+        var sourcePos=(source.pos||[]).map(duplicateNormalise);
+        if((target.pos||[]).some(function(pos){return sourcePos.indexOf(duplicateNormalise(pos))>=0;}))score+=2;
+        var sourcePages=(source.pages||[]).map(duplicateNormalise),targetPages=(target.pages||[]).map(duplicateNormalise);
+        if(targetPages.some(function(page){return sourcePages.indexOf(page)>=0;}))score+=2;
+        return Math.min(score,100);
       }
 
       function openGroup(key, recordAction) {
@@ -1248,15 +1516,12 @@
 
         // 関連単語は複数の根拠を点数化して順位付けする。重複した単語はグループ化済み。
         var related = [], relatedHtml = '', candidate, score, scored = [];
-        var currentMeaningText = definitions.map(function (definition) { return definition.text; }).join(' ');
-        var relatedSource = { word: group.word, meanings: definitions.map(function (definition) { return definition.text; }) };
+        if (!relatedIndex) buildRelatedIndex();
         for (i = 0; i < groups.length; i += 1) {
           candidate = groups[i];
           if (candidate.key === group.key) continue;
-          var candidateDefinitions = getGroupDefinitions(candidate);
-          var relatedTarget = { word: candidate.word, meanings: candidateDefinitions.map(function (definition) { return definition.text; }) };
-          score = getRelatedScore(relatedSource, relatedTarget, currentMeaningText);
-          if (score > 0) scored.push({ group: candidate, score: score });
+          score = getRelatedScore(group, candidate);
+          if (score >= 8) scored.push({ group: candidate, score: score });
         }
         scored.sort(function (a, b) { return b.score - a.score || a.group.word.localeCompare(b.group.word); });
         related = scored.slice(0, 30).map(function (item) { return item.group; });
@@ -1341,6 +1606,25 @@
         }
       }
 
+      $('heroTitle').addEventListener('click',function(){
+        titleTapCount++;
+        if(titleTapCount>=15){titleTapCount=0;$('developerPasswordInput').value='';showOverlay('developerPasswordOverlay');window.setTimeout(function(){$('developerPasswordInput').focus();},80);}
+      });
+      $('developerLoginButton').addEventListener('click',submitDeveloperPassword);
+      $('developerPasswordInput').addEventListener('keydown',function(event){if(event.key==='Enter'){event.preventDefault();submitDeveloperPassword();}});
+      $('developerBackButton').addEventListener('click',closeDeveloperScreen);
+      $('adminFileSelect').addEventListener('change',function(){loadAdminFile(this.value);});
+      $('adminSearchInput').addEventListener('input',renderAdminRecords);
+      $('adminAddButton').addEventListener('click',addAdminRecord);
+      $('adminDownloadButton').addEventListener('click',downloadAdminCsv);
+      $('adminRecords').addEventListener('click',function(event){
+        var target=event.target;while(target&&target!==$('adminRecords')&&!target.getAttribute('data-admin-action'))target=target.parentNode;
+        if(!target||target===$('adminRecords'))return;
+        var index=parseInt(target.getAttribute('data-admin-index'),10);
+        if(target.getAttribute('data-admin-action')==='delete')deleteAdminRecord(index);
+        else if(target.getAttribute('data-admin-action')==='save'){var card=target.parentNode&&target.parentNode.parentNode;saveAdminRecord(index,card);}
+      });
+
       $('searchInput').addEventListener('input', handleSearchInput);
       $('searchInput').addEventListener('keydown', function (event) {
         if (event.key === 'Enter') {
@@ -1395,6 +1679,8 @@
         if (event.key === 'Escape') {
           if (!$('detailScreen').classList.contains('hidden')) closeDetail();
           else if (!$('importOverlay').hidden) hideOverlay('importOverlay');
+          else if (!$('developerPasswordOverlay').hidden) hideOverlay('developerPasswordOverlay');
+          else if (!$('developerScreen').classList.contains('hidden')) closeDeveloperScreen();
         }
       });
       window.addEventListener('pagehide', saveAppState);
